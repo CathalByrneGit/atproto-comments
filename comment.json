@@ -1,0 +1,19 @@
+{
+  "lexicon": 1,
+  "id": "io.github.cathalbyrnegit.commentTest",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["subject", "text", "createdAt"],
+        "properties": {
+          "subject": {"type":"string","format":"uri","maxLength":512,"description":"Exact canonical HTTPS post URL, including trailing slash."},
+          "text": {"type":"string","minLength":1,"maxLength":4096,"maxGraphemes":1000},
+          "createdAt": {"type":"string","format":"datetime"}
+        }
+      }
+    }
+  }
+}

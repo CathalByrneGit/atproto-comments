@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Test discussion</title>
+<style>
+body{max-width:38rem;margin:auto;padding:1rem;font:1rem/1.55 system-ui;overflow-wrap:anywhere;color:#19232c;background:white}
+textarea,input,button{box-sizing:border-box;font:inherit;padding:.55rem;width:100%;margin:.3rem 0}
+article{border-left:3px solid #297768;padding:.7rem;white-space:pre-wrap}
+button{color:white;background:#22584e;border:0}button:disabled{background:#60666b}
+</style>
+<h1>Test discussion</h1>
+<p>Local example</p><article id="example"></article>
+<p id="subject"></p>
+<p>Checking sends this URL and your IP to Microcosm. Sign-in contacts your provider and may use plc.directory and eurosky.social for identity lookup. Use a test account only. The client can create records in io.github.cathalbyrnegit.commentTest. It cannot remove them. Publishing creates a public record linked to your DID. Others may copy it even after deletion.</p>
+<button id="check">Check public backlinks</button>
+<pre style="white-space:pre-wrap" id="links"></pre>
+<label>AT Protocol handle, DID or provider URL<input id="account" placeholder="https://your-provider.example"></label>
+<button id="login">Sign in</button>
+<label>Public test comment<textarea id="draft" rows="4"></textarea></label>
+<button id="publish" disabled>Publish publicly</button>
+<button id="logout" disabled>Sign out</button>
+<p role="status" id="status"></p><script defer src="./bundle.js"></script></html>

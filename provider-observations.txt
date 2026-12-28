@@ -1,0 +1,40 @@
+200 /
+200 /bundle.js
+404 /.well-known/oauth-protected-resource
+{ errorText: 'net::ERR_ABORTED' }
+200 /.well-known/oauth-authorization-server
+atproto repo:com.example.blog.comment?action=create true
+400 /oauth/par
+atproto repo:com.example.blog.comment?action=create true
+201 /oauth/par
+200 /oauth/authorize
+https://bsky.social Welcome
+
+Please authenticate to continue
+
+Create a new account
+Sign in
+Cancel
+🇺🇸 English
+Home
+Terms
+Privacy
+Support
+200 /
+200 /bundle.js
+200 /.well-known/oauth-protected-resource
+200 /.well-known/oauth-authorization-server
+atproto repo:com.example.blog.comment?action=create true
+400 /oauth/par
+atproto repo:com.example.blog.comment?action=create true
+201 /oauth/par
+200 /oauth/authorize
+https://pds.mozzius.dev pds.mozzius.dev PDS
+Welcome
+
+Please authenticate to continue
+
+Create a new account
+Sign in
+Cancel
+🇺🇸 English
