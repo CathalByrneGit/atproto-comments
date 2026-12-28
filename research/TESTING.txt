@@ -1,13 +1,13 @@
 AT Protocol comment spike • run outside the site
 ================================================
 
-Use Node 24, npm, Chromium, Python 3 and curl 7.84+. In this directory:
+Use Node 24, npm, Chromium, Python 3 and curl 7.84+. From the repository root:
 
   npm ci
   npx playwright-core install chromium
   npm test
-  python3 discover.py
-  node probe.mjs
+  python3 research/discover.py
+  node research/probe.mjs
 
 Run npx playwright-core install chromium or set CHROMIUM to an executable path.
 npm test builds bundle.js and runs an offline browser test. Playwright intercepts
@@ -30,10 +30,10 @@ context ignoring TLS errors. The supplied script uses normal TLS checks.
 Never enter credentials with TLS checks disabled.
 
 Optional reference implementation check, offline after installing:
-  cd pds-test
+  cd research/pds-test
   npm ci --ignore-scripts
   node check.mjs
-  cd ..
+  cd ../..
 This calls @atproto/pds 0.7.3 prepareCreate in memory, without a database,
 account, OAuth enforcement or repository commit. The returned TID varies.
 
@@ -41,16 +41,14 @@ Manual end-to-end test, only when authorized
 --------------------------------------------
 1. Use a disposable account you control, ideally on a test network. Do not
    publish under com.example on the public network. Choose a namespace you
-   control, replace the id in comment.json and scope in metadata together,
-   and set subject in app.js to a unique public HTTPS test URL you control.
-   The target URL need not serve a page for the local UI. Adjust test.mjs
+   control, replace the id in src/comment.json and scope in metadata together,
+   and set subject in examples/oauth/subject.json to a unique public HTTPS test URL you control.
+   The target URL need not serve a page for the local UI. Adjust tests/test.mjs
    if switching to a schema with different rules.
-2. Run npm run build then python3 -m http.server 8080 --bind 127.0.0.1
-   from this directory. Open http://127.0.0.1:8080/ exactly. No localhost
-   alias. This serves files only. Use a clean browser profile. Enter the
-   provider HTTPS URL, handle or DID. Inspect the provider domain and scope.
-   Cancel if broader than create on the one collection. Record the consent
-   wording without recording any tokens. Verify the callback returns to /.
+2. Run npm start from the repository root. Use the printed loopback URL
+   in a clean browser profile. Enter an authorized Eurosky test handle.
+   Check the provider domain and exact scope. Verify the signed-in account,
+   empty collection and session restoration after reloading once.
 3. Enter harmless unique text and click Publish publicly once. Save URI and
    CID. Check public backlinks after 10s, 1m and 5m, avoiding aggressive
    retries. Compare the returned DID, collection and key with the created URI.
@@ -73,3 +71,24 @@ Manual end-to-end test, only when authorized
 The demo has a single fixed subject, no live moderation service, no production
 CSP, and no retry queue. sessionStorage holds a tab-local draft across sign-in.
 Sign-out does not erase an unfinished draft. Close the tab to discard it.
+
+Temporary project Pages test (sign-in only)
+--------------------------------------------
+The isolated oauth-staging branch contains only the generated project site.
+The matching source lives in this working tree. Run npm run build:staging to
+recreate .reader/staging, and npm run test:https to test on isolated TLS.
+Never publish the workspace or .reader as a whole. The generated OAuth client
+uses /atproto-comments/oauth-client-metadata.json and the exact callback path
+/atproto-comments/oauth/. There is no comment publisher in this test build.
+
+After Pages is enabled for oauth-staging at / (root), run npm run check:staging
+with Chrome available. The script compares the public files byte for byte,
+then runs a simulated provider against the actual hosted client in Chrome.
+
+For a real consent test use a new private window with only the staging page.
+The project site shares a GitHub Pages origin with the blog and other projects.
+Use your authorized Eurosky handle. Decline consent first if offered. Start
+a new sign-in, check the exact permission, then approve. Confirm the handle
+locally, reload once, and sign out. No second public record is needed. Report
+only redacted status or consent wording. Close the private window afterward.
+After the test, unpublish only the atproto-comments Pages site in its settings.

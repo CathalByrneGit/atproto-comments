@@ -11,8 +11,17 @@
         "properties": {
           "subject": {"type":"string","format":"uri","maxLength":512,"description":"Exact canonical HTTPS post URL, including trailing slash."},
           "text": {"type":"string","minLength":1,"maxLength":4096,"maxGraphemes":1000},
-          "createdAt": {"type":"string","format":"datetime"}
+          "createdAt": {"type":"string","format":"datetime"},
+          "parent": {"type":"ref","ref":"#parent","description":"Optional exact version of a comment on the same post."}
         }
+      }
+    },
+    "parent": {
+      "type":"object",
+      "required":["uri","cid"],
+      "properties":{
+        "uri":{"type":"string","format":"at-uri"},
+        "cid":{"type":"string","format":"cid"}
       }
     }
   }

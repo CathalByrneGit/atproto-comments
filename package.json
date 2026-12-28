@@ -2,17 +2,40 @@
   "name": "atproto-comments",
   "version": "1.0.0",
   "scripts": {
-    "test": "npm run build && node test.mjs",
-    "build": "esbuild app.js --bundle --outfile=bundle.js",
-    "start": "npm run build && python3 start.py"
+    "demo": "node examples/basic/demo.mjs",
+    "comments": "node src/cli.mjs",
+    "reader": "node examples/reader.mjs",
+    "replica": "python3 examples/litedown/replica.py",
+    "preview": "npm run build:preview && node examples/litedown/preview.mjs",
+    "build:preview": "esbuild examples/litedown/interactive.js --bundle --outfile=.reader/interactive.js",
+    "build:staging": "node examples/staging/build-staging.mjs",
+    "check:staging": "node examples/staging/check-staging.mjs",
+    "test:replica": "node tests/replica-test.mjs",
+    "test:https": "node tests/https-test.mjs",
+    "test": "npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs",
+    "build": "esbuild examples/oauth/app.js --bundle --outfile=examples/oauth/bundle.js",
+    "start": "npm run build && python3 examples/oauth/start.py"
   },
   "type": "commonjs",
   "dependencies": {
-    "@atproto/lexicon": "0.7.25",
+    "@atproto/syntax": "0.8.0",
+    "multiformats": "13.4.2"
+  },
+  "private": true,
+  "description": "Build static AT Protocol comment threads for canonical HTTPS URLs",
+  "exports": "./src/index.mjs",
+  "files": [
+    "src"
+  ],
+  "bin": {
+    "atproto-comments": "src/cli.mjs"
+  },
+  "devDependencies": {
     "@atproto/oauth-client-browser": "0.6.2",
     "@atproto/oauth-scopes": "0.6.0",
     "esbuild": "0.28.2",
-    "playwright-core": "1.66.1"
+    "playwright-core": "1.66.1",
+    "@atproto/lexicon": "0.7.25"
   },
-  "private": true
+  "license": "MIT"
 }

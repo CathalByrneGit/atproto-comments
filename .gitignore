@@ -7,3 +7,10 @@ __pycache__/
 playwright-report/
 test-results/
 .DS_Store
+
+# Local reader state, moderation lists and generated public records
+.reader/
+
+# Local package and CLI output
+*.tgz
+/article-with-comments.html
