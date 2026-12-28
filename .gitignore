@@ -1,9 +1,0 @@
-node_modules/
-bundle.js
-.env*
-*.local.*
-*.log
-__pycache__/
-playwright-report/
-test-results/
-.DS_Store

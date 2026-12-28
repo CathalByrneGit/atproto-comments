@@ -1,11 +1,18 @@
 {
-  "client_id": "https://cathalbyrnegit.github.io/oauth-client-metadata.json",
-  "client_uri": "https://cathalbyrnegit.github.io/",
-  "client_name": "Cathal Byrne blog comments",
+  "client_id": "https://cathalbyrnegit.github.io/atproto-comments/oauth-client-metadata.json",
+  "client_uri": "https://cathalbyrnegit.github.io/atproto-comments/",
+  "client_name": "AT Protocol comments · OAuth staging",
   "application_type": "web",
-  "redirect_uris": ["https://cathalbyrnegit.github.io/oauth/"],
-  "grant_types": ["authorization_code", "refresh_token"],
-  "response_types": ["code"],
+  "redirect_uris": [
+    "https://cathalbyrnegit.github.io/atproto-comments/oauth/"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
   "scope": "atproto repo:io.github.cathalbyrnegit.commentTest?action=create",
   "token_endpoint_auth_method": "none",
   "dpop_bound_access_tokens": true
