@@ -1,5 +1,5 @@
-import {createHash,randomUUID} from 'node:crypto'
-import {mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {moderation,readText,savePrivate} from './moderation.mjs'
 import {join} from 'node:path'
 import {canonicalSubject} from './subject.mjs'
 import {build} from './reader.mjs'
@@ -7,23 +7,14 @@ import {collection as trialCollection} from './render.mjs'
 
 export {canonicalSubject,trialCollection}
 
-function read(path,fallback){
-  try{return readFileSync(path,'utf8')}
-  catch(error){if(error.code==='ENOENT')return fallback;throw error}
-}
-
 // State stays outside the publishing directory. Keep one ledger per URL and NSID.
 export function buildComments({subject,collection=trialCollection,stateDir='.reader/cache',blocked=[],hidden=[],read:transport,now}){
   subject=canonicalSubject(subject)
   const key=createHash('sha256').update(JSON.stringify([collection,subject])).digest('hex')
   const state=join(stateDir,key+'.json')
-  const list=(name,also)=>new Set([...also,...read(join(stateDir,name),'').split('\n').map(s=>s.trim()).filter(Boolean)])
-  const result=build({subject,collection,read:transport,now,previous:JSON.parse(read(state,'{}')),
-    blocked:list('blocklist.txt',blocked),hidden:list('hidden.txt',hidden)})
-  mkdirSync(stateDir,{recursive:true})
-  const temp=state+'.'+randomUUID()+'.tmp'
-  writeFileSync(temp,JSON.stringify({...result.snapshot,ledger:result.ledger}),{mode:0o600})
-  renameSync(temp,state)
+  const rules=moderation(stateDir,{blocked,hidden})
+  const result=build({subject,collection,read:transport,now,previous:JSON.parse(readText(state,'{}')),...rules})
+  savePrivate(stateDir,key+'.json',{...result.snapshot,ledger:result.ledger,review:result.review})
   return {html:result.fragment,snapshot:result.snapshot}
 }
 

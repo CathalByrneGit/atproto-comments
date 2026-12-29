@@ -1,3 +1,4 @@
+import {moderation} from '../../src/moderation.mjs'
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -46,19 +47,20 @@ const css=`
 #discussion p { white-space: pre-wrap; text-align: start; margin: .6rem 0; }
 `
 
-export function inject(html,subject,snapshot,blocked,hidden,now=Date.now()){
+export function inject(html,subject,snapshot,blocked,hidden,now=Date.now(),rules={}){
   const matched=snapshot?.version===1 && snapshot.subject===subject
   const rows=new Map()
   if(matched)for(const row of snapshot.rows){
     const author=identity(row?.uri)
     if(!author||blocked.has(author.did)||hidden.has(row.uri))continue
     if(!Number.isSafeInteger(row.verifiedAt)||row.verifiedAt>now||now-row.verifiedAt>=7*86400000)continue
+    if(rules.accepts&&!rules.accepts(row))continue
     if(clean(row.value,subject,now))rows.set(row.uri,row)
   }
   const articles=render([...rows.values()],subject,blocked,hidden,now)
   const notice=matched&&snapshot.incomplete?'<p>Some comments may be missing.</p>':''
   const block=`${start}
-<section id="discussion" aria-labelledby="discussion-title" data-subject="${subject}">
+<section id="discussion" aria-labelledby="discussion-title" data-subject="${subject}" data-policy="${rules.policy??'open'}">
 <h2 id="discussion-title">Comments</h2>
 <div id="comment-list">${notice}${articles||'<p>No comments in this local snapshot.</p>'}</div>
 </section>
@@ -71,8 +73,8 @@ ${end}`
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const site=process.argv[2]
   const read=path=>readFileSync(path,'utf8')
-  const list=file=>new Set(read('.reader/'+file).split('\n').map(s=>s.trim()).filter(Boolean))
-  const blocked=list('blocklist.txt'),hidden=list('hidden.txt')
+  const rules=moderation('.reader')
+  const {blocked,hidden}=rules
   const snapshot=JSON.parse(read('.reader/public/comments.json'))
   const style=join(site,'assets/style.css')
   const marker='/* Local preview additions */'
@@ -81,6 +83,6 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
     if(!entry.isDirectory()||!/^[-\w]+$/.test(entry.name))continue
     const subject=new URL('/posts/'+entry.name+'/',post.subject).href
     const path=join(site,'posts',entry.name,'index.html')
-    writeFileSync(path,inject(read(path),subject,snapshot,blocked,hidden))
+    writeFileSync(path,inject(read(path),subject,snapshot,blocked,hidden,Date.now(),rules))
   }
 }

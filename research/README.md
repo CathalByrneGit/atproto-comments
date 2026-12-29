@@ -6,6 +6,12 @@ The main trade-off is discovery. A static copy can preserve what the blog has se
 
 The prototype supports optional replies, a trailing slash and an optional “Check for new comments” button. No announcement post is needed. The namespace and the sample post are placeholders. The report uses com.example.blog.comment for illustration. The runnable demo now uses io.github.cathalbyrnegit.commentTest for the local Eurosky experiment. The prototype is separate from the site. The owner published one public trial record from the loopback demo. The live blog and deployment workflow were untouched.
 
+## Owner moderation
+
+The [local dashboard](../dashboard/README.md) stores decisions in private files. Using standard public repository records for decisions would expose the list of moderated accounts and comments. The owner can authenticate separately without granting repository access.
+
+Synthetic tests cover filtering, replies, reports, policy changes, a draft open when posting closes, and simulated owner authentication. The earlier Eurosky tests covered the commenter flow. A live owner login and a production report receiver remain untested.
+
 ## What the tests establish
 
 **Tested** means an observation or executable check, within the limits stated. **Read** means documentation or implementation source. **Assumed** marks a design choice, estimate or outstanding check. The [test instructions](./TESTING.txt) distinguish local fixtures from live calls.

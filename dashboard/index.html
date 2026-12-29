@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review comments</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f7f6f1,#171d1c);--card:light-dark(#fff,#212926);--ink:light-dark(#23312e,#f1f0e9);--accent:light-dark(#176657,#8ed6bd);--line:light-dark(#ccd6cf,#495851);--warn:light-dark(#9e4326,#f3b195)}
+*{box-sizing:border-box}
+body{max-width:56rem;margin:auto;padding:2rem 1rem 5rem;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui;overflow-wrap:anywhere}
+header,nav,.actions,.bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+header{border-bottom:2px solid var(--accent);padding-bottom:.8rem;color:var(--accent);letter-spacing:.1em;font-size:.8rem}
+h1{font:2.4rem Georgia,serif;margin:1.6rem 0 1rem}
+button,select{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:.4rem;padding:.53rem .76rem;color:inherit;font:500 .9rem system-ui;max-width:100%}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true],.primary{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+article,details{margin-top:1rem;padding:1.15rem;border:1px solid var(--line);border-radius:.65rem;background:var(--card)}
+article p{font:1.12rem/1.55 Georgia,serif;white-space:pre-wrap}
+small,#message{font-size:.89rem}
+small{display:block;color:var(--accent)}
+#message{min-height:1.5rem}
+.danger{color:var(--warn)}
+summary{cursor:pointer}
+.actions{margin-top:.8rem}
+.rules{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.75rem;margin:.75rem 0}
+</style></head>
+<body>
+<header><strong>AT PROTOCOL &nbsp; / &nbsp; MODERATION</strong><button hidden id="logout">Sign out</button></header>
+<h1>Review comments</h1>
+<p id="message" role="status">Opening private dashboard…</p>
+<main hidden>
+<div class="bar"><label>Policy <select id="policy">
+<option value="open">Open</option><option value="first">First-time approval</option>
+<option value="manual">Manual approval</option><option value="closed">Closed</option></select></label>
+<button id="reload">Refresh queue</button></div>
+<p id="explain"></p>
+<nav aria-label="Filter comments"></nav>
+<section id="queue"></section>
+<details><summary>Manage decisions</summary><div id="rules"></div></details>
+<p>Changes affect this site's display only. Rebuild static pages to publish them. Existing text files take precedence over dashboard approvals.</p>
+</main><script src="/dashboard.js"></script></body></html>

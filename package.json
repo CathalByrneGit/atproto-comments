@@ -12,9 +12,11 @@
     "check:staging": "node examples/staging/check-staging.mjs",
     "test:replica": "node tests/replica-test.mjs",
     "test:https": "node tests/https-test.mjs",
-    "test": "npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs",
+    "test": "npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs && node tests/moderation.mjs",
     "build": "esbuild examples/oauth/app.js --bundle --outfile=examples/oauth/bundle.js",
-    "start": "npm run build && python3 examples/oauth/start.py"
+    "start": "npm run build && python3 examples/oauth/start.py",
+    "moderate": "node dashboard/server.mjs",
+    "moderate:demo": "node dashboard/server.mjs --demo"
   },
   "type": "commonjs",
   "dependencies": {
@@ -31,11 +33,12 @@
     "atproto-comments": "src/cli.mjs"
   },
   "devDependencies": {
+    "@atproto/lexicon": "0.7.25",
     "@atproto/oauth-client-browser": "0.6.2",
+    "@atproto/oauth-client-node": "0.7.0",
     "@atproto/oauth-scopes": "0.6.0",
     "esbuild": "0.28.2",
-    "playwright-core": "1.66.1",
-    "@atproto/lexicon": "0.7.25"
+    "playwright-core": "1.66.1"
   },
   "license": "MIT"
 }
