@@ -18,7 +18,11 @@
     "build": "esbuild examples/oauth/app.js --bundle --outfile=examples/oauth/bundle.js",
     "start": "npm run build && python3 examples/oauth/start.py",
     "moderate": "node dashboard/server.mjs",
-    "moderate:demo": "node dashboard/server.mjs --demo"
+    "moderate:demo": "node dashboard/server.mjs --demo",
+    "browser:preview": "node examples/browser/preview.mjs",
+    "browser:build": "node examples/browser/build.mjs",
+    "test:browser": "node tests/widget-build.mjs && node tests/interactive-test.mjs --browser",
+    "test:browser:live": "node tests/browser-live.mjs"
   },
   "type": "commonjs",
   "dependencies": {

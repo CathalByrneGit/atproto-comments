@@ -1,3 +1,4 @@
+import {browserClient} from '../browser/client.mjs'
 import {BrowserOAuthClient} from '@atproto/oauth-client-browser'
 import {validHandle,alias,didSource,repository,httpsHost} from '../../src/handle.mjs'
 import meta from '../oauth/oauth-client-metadata.json'
@@ -10,7 +11,13 @@ let closed=section.dataset.policy==='closed'
 const collection=schema.id
 const scope='atproto repo:'+collection+'?action=create'
 const path=new URL(subject).pathname
-if(location.hostname!=='127.0.0.1'||path!==location.pathname.replace(/index\.html$/,'')||scope!==meta.scope)throw Error('Unexpected preview configuration')
+const live=typeof STATIC_WIDGET!=='undefined'?browserClient({...STATIC_WIDGET,subject}):null
+if(path!==location.pathname.replace(/index\.html$/,'')||scope!==meta.scope)throw Error('Unexpected configuration')
+if(live){
+  const expected=new URL(live.clientId).origin
+  const allowed=live.loopback?location.hostname==='127.0.0.1':location.origin===expected
+  if(window.top!==window||!allowed||subject!==expected+path)throw Error('Unexpected widget origin')
+}else if(location.hostname!=='127.0.0.1')throw Error('Unexpected preview origin')
 const $=id=>section.querySelector('#'+id)
 section.insertAdjacentHTML('beforeend',`
 <div class="composer">
@@ -18,7 +25,7 @@ section.insertAdjacentHTML('beforeend',`
 <button id="check">Check for new comments</button>
 <button id="login" class="primary">Sign in with AT Protocol</button>
 <button id="logout" hidden>Sign out</button>
-<p class="note">Checking shares this post URL and your IP with Microcosm. Your handle tells us where to sign you in. Only use an authorized test account.</p>
+<p class="note">${live?'Live updates contact Microcosm, the identity directory, Bluesky and supported account servers. Your browser shares your IP with the services it contacts.':'Checking shares this post URL and your IP with Microcosm. Your handle tells us where to sign you in. Only use an authorized test account.'}</p>
 <p role="status" id="updates" class="note"></p>
 <form id="signin" hidden>
 <label>AT Protocol handle <input id="account" required autocomplete="username" placeholder="you.example.com"></label>
@@ -28,7 +35,7 @@ section.insertAdjacentHTML('beforeend',`
 <p role="status" id="status"></p>
 <div id="editor" hidden>
 <label>Public comment<textarea id="draft" rows="4" placeholder="Write a comment…"></textarea></label>
-<p class="note">Publishing creates a public record linked to your account. Anyone can copy it. This preview cannot edit or delete it. Publishing also checks for new comments.</p>
+<p class="note">Publishing creates a public record linked to your account. Anyone can copy it. You cannot edit or delete it here. Publishing also checks for new comments.</p>
 <button id="publish" class="primary">Publish publicly</button>
 </div></div>`)
 function showPolicy(policy){
@@ -86,13 +93,20 @@ function attachReplies(){
       }catch{report.disabled=false;report.textContent='Retry report'}
     }
     if(!closed)article.append(button)
-    article.append(report)
+    if(!live)article.append(report)
+    else{
+      const contact=document.createElement('a')
+      contact.href='/privacy.html'
+      contact.textContent='How to report'
+      contact.className='note'
+      article.append(contact)
+    }
     if(saved?.uri===article.dataset.uri&&saved.cid===article.dataset.cid)selected=article
   }
   select(selected)
   if(saved&&!selected)say('That comment changed or is unavailable. Select a current comment to reply.')
 }
-attachReplies()
+if(!live)attachReplies()
 $('cancel').onclick=()=>select()
 $('draft').oninput=()=>sessionStorage.setItem(draft(),$('draft').value)
 const pending='pending:'+path
@@ -101,16 +115,35 @@ async function refresh(){
   $('updates').textContent='Checking public records…'
   const receipt=sessionStorage.getItem(pending)
   try{
-    const headers={'X-Comment-Check':'1'}
-    if(receipt)headers['X-Record-URI']=receipt
-    const response=await fetch(path,{method:'POST',headers,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(68000)})
-    if(!response.ok)throw Error()
-    const {html,incomplete,found,policy}=await response.json()
+    let result
+    if(live)result=await live.refresh(receipt)
+    else{
+      const headers={'X-Comment-Check':'1'}
+      if(receipt)headers['X-Record-URI']=receipt
+      const response=await fetch(path,{method:'POST',headers,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(68000)})
+      if(!response.ok)throw Error()
+      result=await response.json()
+    }
+    const {html,incomplete,found,policy}=result
+    if(live&&policy!=='open'){
+      showPolicy('closed')
+      $('comment-list').textContent='The moderation policy changed. Reload this page.'
+      return
+    }
+    if(live&&result.keep)throw Error()
     if(policy&&closed!==(policy==='closed')){location.reload();return}
-    // The local reader validates and escapes all remote content before returning this fragment.
+    // Both paths use the shared renderer to validate and escape remote records.
     $('comment-list').innerHTML=html||(incomplete?'<p>No verified comments available.</p>':'<p>No comments yet.</p>')
     attachReplies()
-    if(found)sessionStorage.removeItem(pending)
+    if(found){
+      sessionStorage.removeItem(pending)
+      if(live&&signedIn){
+        for(const key of Object.keys(sessionStorage)){
+          if(key.startsWith(lockPrefix+':')&&sessionStorage.getItem(key)===receipt)sessionStorage.removeItem(key)
+        }
+        select()
+      }
+    }
     $('updates').textContent=closed?'This discussion is closed.':receipt&&!found?'Published to your account. Awaiting verification or moderation.':
       incomplete?'Some sources were unavailable. Results may be incomplete.':'Comments are up to date.'
   }catch{$('updates').textContent='Could not refresh. The previous discussion is still shown.'}
@@ -118,13 +151,21 @@ async function refresh(){
 }
 $('check').onclick=refresh
 $('login').onclick=()=>{$('provider').hidden=true;$('signin').hidden=false;$('account').focus()}
-const key='account:'+path
+const key=live?'widget:account':'account:'+path
 let accountInfo=JSON.parse(sessionStorage.getItem(key)||'null')
 let client
 const load=()=>client??=BrowserOAuthClient.load({
-  clientId:'http://localhost?'+new URLSearchParams({redirect_uri:location.origin+path,scope}),
+  clientId:live&&!live.loopback?live.clientId:'http://localhost?'+new URLSearchParams({redirect_uri:location.origin+path,scope}),
   handleResolver:{resolve:async handle=>handle===accountInfo.handle?accountInfo.did:null}
 })
+async function discover(handle){
+  if(live)return live.discover(handle)
+  const response=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
+    'X-Comment-Check':'1','X-Sign-In-Handle':handle
+  },signal:AbortSignal.timeout(26000)})
+  if(!response.ok)throw Error()
+  return response.json()
+}
 $('signin').onsubmit=async event=>{
   event.preventDefault()
   const handle=$('account').value.trim().toLowerCase().replace(/^@/,'')
@@ -132,11 +173,7 @@ $('signin').onsubmit=async event=>{
   say('Finding your sign-in provider…')
   $('provider').hidden=true
   try{
-    const response=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
-      'X-Comment-Check':'1','X-Sign-In-Handle':handle
-    },signal:AbortSignal.timeout(26000)})
-    if(!response.ok)throw Error()
-    const info=await response.json()
+    const info=await discover(handle)
     if(info.handle!==handle||!didSource(info.did)||!validHandle(info.pds)||!validHandle(info.issuer))throw Error()
     say('')
     $('signin').hidden=true
@@ -154,7 +191,7 @@ async function begin(){
   sessionStorage.removeItem('begin:'+path)
   history.replaceState(null,'',path)
   say('Opening your provider…')
-  try{await (await load()).signInRedirect(accountInfo.handle,{scope})}
+  try{await (await load()).signInRedirect(accountInfo.handle,{scope,redirect_uri:location.origin+path})}
   catch{sessionStorage.removeItem(key);say('Could not start sign-in with this provider.')}
 }
 async function read(url){
@@ -191,11 +228,7 @@ async function restore(){
   const [host,documentPath]=didSource(did)
   const doc=await read('https://'+host+documentPath)
   if(alias(doc)!==handle||repository(doc,did)!==pds)throw Error()
-  const verified=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
-    'X-Comment-Check':'1','X-Sign-In-Handle':handle
-  },signal:AbortSignal.timeout(26000)})
-  if(!verified.ok)throw Error()
-  const current=await verified.json()
+  const current=await discover(handle)
   if(current.did!==did||current.pds!==pds||current.issuer!==issuer)throw Error()
   const account='Signed in as @'+handle+'. '
   say(account)
@@ -220,22 +253,31 @@ async function restore(){
 
     const record={$type:collection,subject,text,createdAt:new Date().toISOString()}
     try{
-      const policyCheck=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',
-        headers:{'X-Comment-Check':'1','X-Comment-Policy':'1'},signal:AbortSignal.timeout(6000)})
-      if(!policyCheck.ok)throw Error()
-      const {policy}=await policyCheck.json()
-      if(!['open','manual','first'].includes(policy)){
-        showPolicy('closed')
-        return
-      }
-      if(reply){
-        const check=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
-          'X-Comment-Check':'1','X-Check-Parent':'1','X-Record-URI':reply.uri
-        },signal:AbortSignal.timeout(15000)})
-        if(!check.ok)throw Error()
-        const current=await check.json()
-        if(current?.uri!==reply.uri||current.cid!==reply.cid)throw Error('Parent changed')
-        record.parent=reply
+      if(live){
+        const result=reply?await live.refresh():await live.policy()
+        if(result.policy!=='open'){showPolicy('closed');return}
+        if(reply){
+          if(!result.visible.some(item=>!item.stale&&item.uri===reply.uri&&item.cid===reply.cid))throw Error('Parent changed')
+          record.parent=reply
+        }
+      }else{
+        const policyCheck=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',
+          headers:{'X-Comment-Check':'1','X-Comment-Policy':'1'},signal:AbortSignal.timeout(6000)})
+        if(!policyCheck.ok)throw Error()
+        const {policy}=await policyCheck.json()
+        if(!['open','manual','first'].includes(policy)){
+          showPolicy('closed')
+          return
+        }
+        if(reply){
+          const check=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
+            'X-Comment-Check':'1','X-Check-Parent':'1','X-Record-URI':reply.uri
+          },signal:AbortSignal.timeout(15000)})
+          if(!check.ok)throw Error()
+          const current=await check.json()
+          if(current?.uri!==reply.uri||current.cid!==reply.cid)throw Error('Parent changed')
+          record.parent=reply
+        }
       }
       // A failed refresh before dispatch is safe to retry after explicit sign-in.
       const currentToken=await session.getTokenInfo().catch(()=>null)
@@ -261,6 +303,7 @@ async function restore(){
       $('draft').value=''
       $('editor').hidden=true
       say(account+'Published.')
+      if(live)sessionStorage.setItem(submittedLock,uri)
       await refresh()
     }catch{
       say(sessionStorage.getItem(submittedLock)?'Submission uncertain. Draft kept. Check your repository before trying again.':'Cannot verify this comment. Draft kept. Check for new comments.')
@@ -270,8 +313,20 @@ async function restore(){
     }
   }
 }
-if(accountInfo&&sessionStorage.getItem('begin:'+path))begin()
-else if(accountInfo)restore().catch(()=>{
-  history.replaceState(null,'',path)
-  requireLogin(denied?'Sign-in cancelled.':'Could not verify this session. Publishing disabled.')
-})
+async function start(){
+  if(accountInfo&&sessionStorage.getItem('begin:'+path))return begin()
+  if(live){
+    if(live.loopback){
+      const warning=document.createElement('p')
+      warning.textContent='Local test. Signing in is optional. Publishing writes a real public record.'
+      section.prepend(warning)
+    }
+    await refresh()
+    if(!$('comment-list').querySelector('.reply-action'))attachReplies()
+  }
+  if(accountInfo)await restore().catch(()=>{
+    history.replaceState(null,'',path)
+    requireLogin(denied?'Sign-in cancelled.':'Could not verify this session. Publishing disabled.')
+  })
+}
+start().catch(()=>say('Could not start comments.'))

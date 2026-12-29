@@ -1,0 +1,9 @@
+// Run from the comments checkout after static comments have been staged.
+import {readFileSync} from 'node:fs'
+import {makeWidget} from './build.mjs'
+
+const [root,state,origin,pins]=process.argv.slice(2)
+if(!root||!state||!origin)throw Error('Expected output directory, private state and HTTPS origin')
+const theme=pins?JSON.parse(readFileSync(pins,'utf8')):null
+const client=await makeWidget({root,state,origin,theme})
+console.log(client?'Live comments enabled on '+client.redirect_uris.length+' posts':'Static discussions only under current moderation policy')

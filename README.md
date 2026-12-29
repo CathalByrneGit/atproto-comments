@@ -2,7 +2,7 @@
 
 Add an **AT Protocol discussion to any page you can build as HTML**. Readers keep comments in their own accounts. Your site decides which comments to display. The article URL connects the discussion, so you don't need a corresponding Bluesky post.
 
-The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. Posting and interactive refresh are separate experimental examples.
+The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. The optional [browser widget](examples/browser/README.md) checks for new comments on page load and supports sign-in and replies from a static HTTPS site.
 
 ## Try it in a minute
 
@@ -88,7 +88,7 @@ Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It 
 | Cross-provider replies and failures | Simulated records and Chrome tests cover replies, changed parents, expiry, blocked accounts and outages. |
 | Site integration | Plain HTML example and a local R/litedown replica, including 375px layouts and JavaScript-free reading. |
 
-The reusable part is the build-time reader. The interactive example uses a local helper. Public posting from HTTPS and live cross-provider replies remain unverified. There is no production deployment or uptime guarantee.
+The browser widget needs only static files at runtime. Live anonymous discovery and local Eurosky sign-in were verified. HTTPS posting and cross-provider replies have been tested with simulated accounts. The server-assisted preview remains available separately.
 
 ## Explore the repository
 

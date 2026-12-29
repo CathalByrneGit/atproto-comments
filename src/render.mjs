@@ -25,7 +25,7 @@ export function makeRenderer(collection=schema.id){
   function clean(value,subject,now=Date.now()){
     if(value?.$type!==collection || value.subject!==subject)return
     const {text,createdAt}=value
-    if(typeof text!=='string'||!text.trim()||Buffer.byteLength(text)>limits.maxLength||
+    if(typeof text!=='string'||!text.trim()||new TextEncoder().encode(text).length>limits.maxLength||
        [...segmenter.segment(text)].length>limits.maxGraphemes||
        typeof createdAt!=='string'||createdAt.length>64||!isDatetimeString(createdAt)||
        Date.parse(createdAt)>now+300000)return

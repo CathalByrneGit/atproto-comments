@@ -17,6 +17,10 @@ The builder sends the test URL in `examples/oauth/subject.json` to Constellation
 
 Follow the [R helper and sample site guide](litedown/README.md) for a standalone example. The replica below exercises the helper on a specific blog checkout.
 
+## Try live browser discovery
+
+The [browser-only experiment](browser/README.md) fetches public records on page load and uses a static file host. It is separate from the server-assisted preview below.
+
 ## Preview in the blog theme
 
 Run the reader first. Use a trusted blog revision because the R build executes code. The replica uses Python 3, Git, tar, R with the blog's package set, and litedown 1.0 or later. This machine used R 4.6.2 and litedown 1.1.2 in `.reader/R`. The theme loads jsDelivr assets and Google Fonts.

@@ -1,6 +1,8 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs'
+import {makeWidget} from '../examples/browser/build.mjs'
+import {createHash} from 'node:crypto'
 import {render,collection} from '../src/render.mjs'
 import meta from '../examples/oauth/oauth-client-metadata.json' with {type:'json'}
 import {build} from '../src/reader.mjs'
@@ -32,11 +34,20 @@ for(const match of [true,false]){
   }}).snapshot
   assert.equal(!!snapshot.rows[0].handle,match)
 }
-const origin='http://127.0.0.1:41234',path=new URL(subject).pathname
-const pageHtml=inject('<html><meta name="viewport" content="width=device-width"><body><footer></footer><script src="/interactive.js"></script></body></html>',subject,{version:1,subject,rows:[root]},empty,empty)
+const live=process.argv.includes('--browser')
+const origin=live?new URL(subject).origin:'http://127.0.0.1:41234',path=new URL(subject).pathname
+const pageHtml=inject('<html><head><meta name="viewport" content="width=device-width"><body><footer></footer><script src="/interactive.js"></script></body></html>',subject,{version:1,subject,rows:[root]},empty,empty)
+const dir=mkdtempSync('.reader/mock-browser-')
+if(live){
+  mkdirSync(dir+path,{recursive:true})
+  writeFileSync(dir+path+'index.html',pageHtml)
+  const metadata=await makeWidget({root:dir,state:dir,origin,providers:['data.example.org','auth.example.org']})
+  assert.deepEqual(metadata.redirect_uris,[subject])
+  assert.equal(metadata.scope,meta.scope)
+}
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
 try{
-  for(const scenario of ['closed','closing','denied','missing','broader','expired','rejected','normal']){
+  for(const scenario of [...(live?['offline','hide','block','delete','unsafe']:['closed']),'closing','denied','missing','broader','expired','rejected','normal']){
     const page=await browser.newPage({viewport:{width:375,height:812}})
     page.setDefaultTimeout(4500)
     let par,writes=0,changed=scenario==='normal',checks=0,refreshes=0,exchanges=0
@@ -46,6 +57,34 @@ try{
     await page.route('**/*',route=>{
       const req=route.request(),u=new URL(req.url()),p=u.pathname
       const respond=json=>route.fulfill({json,headers:{'access-control-allow-origin':'*'}})
+      if(live){
+        if(u.origin===origin){
+          assert.equal(req.method(),'GET')
+          if(p==='/comment-policy.json'){
+            const id=mode==='block'?did:uri
+            const excluded=['hide','block'].includes(mode)?[createHash('sha256').update(id).digest('hex')]:[]
+            return respond({version:1,policy:mode==='closing'&&exchanges?'closed':'open',collection,excluded})
+          }
+          if(p==='/comments.js'||p==='/oauth-client-metadata.json')return route.fulfill({path:dir+p})
+          return route.fulfill({path:dir+path+'index.html'})
+        }
+        if(p.endsWith('getBacklinks')){
+          if(mode==='offline')return route.abort()
+          return respond({records:[{did,rkey,collection},{did,rkey,collection}]})
+        }
+        if(p.endsWith('resolveHandle'))return respond({did})
+        if(p.endsWith('getRecord')){
+          if(mode==='offline')return route.abort()
+          if(mode==='delete')return route.fulfill({status:404,json:{error:'RecordNotFound'},headers:{'access-control-allow-origin':'*'}})
+          if(mode==='unsafe')return respond({...root,value:{...value,text:'<img src=x onerror=alert(1)>'}})
+          if(u.searchParams.get('rkey')===reply.uri.split('/').pop()){
+            assert.equal(writes,1)
+            checks++
+            return respond(reply)
+          }
+          return respond({...root,cid:changed&&exchanges?'bafyreia'+'b'.repeat(50)+'a':cid})
+        }
+      }
       if(u.origin===origin){
         if(p==='/interactive.js')return route.fulfill({body:readFileSync('.reader/interactive.js'),contentType:'application/javascript'})
         if(req.method()==='POST'){
@@ -101,6 +140,20 @@ try{
       return route.abort()
     })
     await page.goto(origin+path+'index.html')
+    if(live){
+      await page.waitForFunction(()=>document.querySelector('#check')?.disabled===false)
+      if(['offline','hide','block','delete','unsafe'].includes(mode)){
+        assert.equal(await page.locator('#comment-list article').count(),['offline','unsafe'].includes(mode)?1:0)
+        if(mode==='offline')assert.match(await page.locator('#updates').innerText(),/previous discussion/)
+        if(mode==='unsafe'){
+          assert.equal(await page.locator('#comment-list img').count(),0)
+          assert.match(await page.locator('#comment-list p').innerText(),/<img/)
+        }
+        assert.equal(writes,0)
+        await page.close()
+        continue
+      }
+    }
     assert(!(await page.locator('body').innerText()).includes(did))
     await page.evaluate(key=>sessionStorage.setItem(key,'Answer'),'draft:'+path+':'+uri)
     async function login(){
@@ -167,4 +220,5 @@ try{
   }
   console.log('PASS consent denial, insufficient and excessive grants, refresh failure, 401 and draft recovery')
   console.log('PASS handle verification, threads, simulated OAuth, changed parent, reply creation and refresh')
-}finally{await browser.close()}
+  if(live)console.log('PASS HTTPS static widget, outage fallback, deletion, filters, escaping and unindexed reply')
+}finally{await browser.close();rmSync(dir,{recursive:true,force:true})}
