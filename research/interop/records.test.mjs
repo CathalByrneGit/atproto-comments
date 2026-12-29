@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {fetchRecord} from './records.mjs'
+import {fetchRecord} from '../../src/interop/records.mjs'
 
 const type='pub.leaflet.comment'
 const uri='at://did:plc:abcdefghijklmnopqrstuvwx/'+type+'/abc'

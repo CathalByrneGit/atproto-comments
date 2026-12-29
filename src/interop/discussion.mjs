@@ -1,7 +1,7 @@
-import {version} from '../../src/moderation.mjs'
-import {collection,makeRenderer,validCid} from '../../src/render.mjs'
-import {canonicalSubject} from '../../src/subject.mjs'
-import {validHandle} from '../../src/handle.mjs'
+import {version} from '../moderation.mjs'
+import {collection,makeRenderer,validCid} from '../render.mjs'
+import {canonicalSubject} from '../subject.mjs'
+import {validHandle} from '../handle.mjs'
 
 const leaflet='pub.leaflet.comment',pckt='blog.pckt.mini.post',sky='app.bsky.feed.post'
 const sources=new Map([[collection,'Native'],[leaflet,'Leaflet'],[pckt,'Pckt'],[sky,'Bluesky']])
@@ -10,7 +10,7 @@ const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAl
 
 // Inputs are current repository records plus a public AppView thread.
 // Article bindings, verified handles and visibility decisions belong to the caller.
-export function discussion({subject,document,records,thread,post,rules,handles=new Map(),visible=new Set()}){
+export function normalizeDiscussion({subject,document,records,thread,post,rules,handles=new Map(),visible=new Set()}){
   if(canonicalSubject(subject)!==subject)throw Error('Use the canonical URL')
   if(document&&!makeRenderer('site.standard.document').identity(document))throw Error('Invalid document')
   const rows=new Map(),conflicts=new Set()
@@ -78,7 +78,7 @@ export function discussion({subject,document,records,thread,post,rules,handles=n
           }
         }
       }
-      const value=renderer.clean({$type:type,subject,text:v.text,createdAt:v.createdAt,parent},subject)
+      const value=renderer.clean({$type:type,subject,text:type===leaflet?v.plaintext:v.text,createdAt:v.createdAt,parent},subject)
       if(value)accepted.set(uri,{uri,cid:row.cid,value,handle:handles.get(author.did)})
     }
     let current,skip=Infinity
@@ -92,11 +92,35 @@ export function discussion({subject,document,records,thread,post,rules,handles=n
         skip=depth
         continue
       }
-      const handle=validHandle(row.handle)?'@'+row.handle:'Unverified account'
-      const date=new Date(row.value.createdAt).toISOString()
-      current.items.push(`<article style="margin-inline-start:${Math.min(depth,3)}rem"><header>${name} · <bdi>${handle}</bdi> · <time datetime="${date}">${date.slice(0,16).replace('T',' ')} UTC</time></header><p dir="auto">${escape(row.value.text)}</p></article>`)
+      current.items.push({
+        source:name,uri:row.uri,cid:row.cid,depth,
+        parent:row.value.parent?.uri??null,
+        handle:validHandle(row.handle)?row.handle:null,
+        createdAt:new Date(row.value.createdAt).toISOString(),
+        text:row.value.text
+      })
     }
   }
-  return threads.sort((a,b)=>Date.parse(a.root.value.createdAt)-Date.parse(b.root.value.createdAt))
-    .map(t=>t.items.join('\n')).join('\n')
+  return threads.flatMap(t=>t.items)
+}
+
+export function orderThreads(items){
+  const groups=[]
+  for(const item of items){
+    if(item.depth===0)groups.push([])
+    groups.at(-1).push(item)
+  }
+  return groups.sort(([a],[b])=>a.createdAt.localeCompare(b.createdAt)||a.uri.localeCompare(b.uri)).flat()
+}
+
+export function renderDiscussion(items){
+  return items.map(({source,depth,handle,createdAt,text})=>{
+    const author=validHandle(handle)?'@'+handle:'Unverified account'
+    const date=new Date(createdAt).toISOString()
+    return `<article style="margin-inline-start:${Math.max(0,Math.min(depth,3))}rem"><header>${escape(source)} · <bdi>${author}</bdi> · <time datetime="${date}">${date.slice(0,16).replace('T',' ')} UTC</time></header><p dir="auto">${escape(text)}</p></article>`
+  }).join('\n')
+}
+
+export function discussion(input){
+  return renderDiscussion(orderThreads(normalizeDiscussion(input)))
 }

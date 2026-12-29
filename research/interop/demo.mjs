@@ -1,5 +1,5 @@
 import {moderation} from '../../src/moderation.mjs'
-import {discussion} from './discussion.mjs'
+import {discussion} from '../../src/interop/discussion.mjs'
 import {fixture} from './fixture.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 

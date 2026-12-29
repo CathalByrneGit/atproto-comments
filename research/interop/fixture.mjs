@@ -10,7 +10,7 @@ export function fixture(rules){
   let index=0
   function row(type,text,extra={},author=did){
     const uri='at://'+author+'/'+type+'/3mukckkmwhu2'+('234567abcdefghijk'[index++])
-    return {uri,cid,value:{$type:type,text,createdAt:'2026-01-01T10:00:00Z',...extra}}
+    return {uri,cid,value:{$type:type,...(type==='pub.leaflet.comment'?{plaintext:text}:{text}),createdAt:'2026-01-01T10:00:00Z',...extra}}
   }
   const ref=({uri,cid})=>({uri,cid})
   const native=row(collection,'Can we compare the figures?',{subject})

@@ -1,5 +1,5 @@
-import {fetchRecord} from './records.mjs'
-import {read,pds,schemas} from './read.mjs'
+import {fetchRecord} from '../../src/interop/records.mjs'
+import {read,pds,schemas} from '../../src/interop/read.mjs'
 
 const documentType='site.standard.document'
 function sample(collection){

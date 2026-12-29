@@ -1,5 +1,7 @@
 # atproto-comments
 
+[Stage 3 read-only API for multiple discussion sources](src/interop/README.md)
+
 Add an **AT Protocol discussion to any page you can build as HTML**. Readers keep comments in their own accounts. Your site decides which comments to display. The article URL connects the discussion, so you don't need a corresponding Bluesky post.
 
 The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. The optional [browser widget](examples/browser/README.md) checks for new comments on page load and supports sign-in and replies from a static HTTPS site.

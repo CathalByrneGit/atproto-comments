@@ -49,3 +49,11 @@ The prototype takes the article URL, an optional publisher-verified document URI
 The preview uses the existing site policy, blocked authors and hidden URIs across sources. It omits the announcement, labelled Bluesky posts, hidden replies and Leaflet subpage comments. Pckt parents and roots must match current versions. Leaflet parents bind by URI only. Missing or excluded parents suppress descendants. Threads retain their source, use the native text limits and stop at eight reply levels. Input limits are 600 repository rows and 200 Bluesky reply nodes. Only plain text is rendered.
 
 This is a renderer experiment. It does not retrieve live records, verify publication ownership, compute source visibility, sync deletions or feed the moderation dashboard. The public probes above are separate. A production adapter still needs those checks and a way to report incomplete discovery.
+
+## Stage 3 — Live reader checks
+
+The [reusable reader](../../src/interop/README.md) separates source lookup, normalized rows and HTML output. The build adapter now uses independent source budgets. A failed lookup omits that source, and a missing candidate can leave a partial thread. An empty result is inconclusive.
+
+On 29 December 2026 the public smoke tests returned one eligible Leaflet comment and nine Pckt rows including seven replies. Leaflet supplies `plaintext`. The original synthetic fixture used `text`, which concealed a reader bug. The corrected fixture and reader use the published field. Run `node research/interop/smoke.mjs` and repeat with `--pckt` to sample each. Counts can change.
+
+`node research/interop/bluesky.mjs` checks the announcement against the document URL. Two announcements passed the URI and CID checks but failed the exact article-link test in a sample limited to one announcement per publisher. Other lookups failed. The reader retained the exact-match rule. With `--direct` the probe takes the announcement's own link as the target instead, without fetching the linked website. One root matched, with no eligible replies. This confirms the public API response handling only. The Bluesky response wraps the post in a thread object. Rendering eligible Bluesky replies is covered by fixtures and still needs live confirmation.

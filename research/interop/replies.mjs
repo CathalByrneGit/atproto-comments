@@ -1,5 +1,5 @@
-import {read,pds} from './read.mjs'
-import {fetchRecord} from './records.mjs'
+import {read,pds} from '../../src/interop/read.mjs'
+import {fetchRecord} from '../../src/interop/records.mjs'
 
 function isArticle(record){
   return typeof record.value.subject==='string'&&record.value.subject.split('/')[3]==='site.standard.document'

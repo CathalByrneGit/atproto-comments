@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {moderation,version} from '../../src/moderation.mjs'
 import {fixture} from './fixture.mjs'
-import {discussion} from './discussion.mjs'
+import {discussion} from '../../src/interop/discussion.mjs'
 
 const dir=mkdtempSync(join(tmpdir(),'discussion-'))
 function check(expected,change=()=>{},rules={}){
@@ -43,6 +43,6 @@ try{
   check(5,f=>f.thread.replies[0].post.record.reply.parent.cid='changed')
   check(5,f=>f.thread.post.cid='changed')
   check(6,f=>f.thread.replies.push(f.thread.replies[0]))
-  assert.match(check(6,f=>f.records[2].value.text='<script>'),/&lt;script&gt;/)
+  assert.match(check(6,f=>f.records[2].value.plaintext='<script>'),/&lt;script&gt;/)
   console.log('PASS four sources, moderation, threading, visibility, escaping and duplicates')
 }finally{rmSync(dir,{recursive:true})}
