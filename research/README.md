@@ -1,5 +1,7 @@
 # Comments on Cathal’s static blog
 
+[Phase 2 – public discovery across Leaflet, Pckt and Bluesky](interop/README.md)
+
 ## Production and Phase 1 evidence
 
 The blog runs on GitHub Pages with a scheduled R build and direct browser discovery. The original loopback and HTTPS sign-in experiments below predate that deployment. On 29 December 2026 an authorized Eurosky account posted a top-level comment and a reply through the deployed browser widget. Before the test there were no records on that post from the test account. Anonymous repository reads and discovery found both records. The reply referenced the exact parent URI and CID. A fresh signed-out Chrome session and an isolated litedown rebuild both displayed the thread. No account identifiers, credentials or test bodies are included here.

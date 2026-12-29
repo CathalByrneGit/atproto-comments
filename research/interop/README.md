@@ -1,0 +1,26 @@
+# Phase 2 — Finding discussions across apps
+
+On 29 December 2026 we found both Leaflet comments and Pckt notes by looking up **the AT URI of a Standard.site document**. The blog currently uses a canonical HTTPS URL. Keep that existing discussion and add a document mapping only where the publisher can verify it. No change to public writing permissions is needed for this research.
+
+## Live read test
+
+Run `node research/interop/probe.mjs` from the repository after `npm ci`. This contacts public services and author servers via anonymous GETs. It prints aggregate counts only. There is a 100-request budget, a 256 KiB response limit and a 6.5 second subprocess timeout per request. A missing discovery for either source sets a failing exit status.
+
+| Collection | Records listed | Standard.site subjects | Document reads | Exact backlinks | Same-document parents | Publication reads | Interrupted samples |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| pub.leaflet.comment | 30 | 19 | 2 | 2 | 1 | 1 | 2 |
+| blog.pckt.mini.post | 20 | 5 | 1 | 1 | 1 | 1 | 1 |
+
+We took the first three repositories from the relay for each collection and up to ten records from each. We followed **one** matching record per repository where available, preferring replies. We reread its URI and CID from the author's server, fetched the subject document, then searched the first 100 [Constellation backlinks](https://github.com/at-microcosm/microcosm-rs/blob/main/lexicons/blue.microcosm/links/getBacklinks.json) using the collection plus `:subject`. A match required the exact original URI. We then checked parent, publication and Bluesky references where present. An interrupted sample includes any failed step and retains earlier successes. No failure reason was recorded. These small, changing samples establish feasibility only. They cannot measure coverage, latency or deletion behaviour.
+
+Neither sample yielded a confirmed Bluesky thread. A separate check scanned up to five documents per repository from the first ten relay entries for site.standard.document, stopping at the first match. Across 14 documents examined, two had a bskyPostRef and one matched the URI and CID returned by getPostThread (one read error). A matching root does not establish a complete or moderated reply tree.
+
+## What connects the records
+
+- [Standard.site documents](https://standard.site/docs/lexicons/document) can reference a publication record or use an HTTPS site directly. For a publication, [verify the binding](https://standard.site/docs/verification) using the well-known endpoint and the article's document link. Check that the resolved URL is the intended article. We read publication records but did not verify ownership of the sampled sites.
+- [Leaflet comments](https://github.com/hyperlink-academy/leaflet/blob/main/lexicons/pub/leaflet/comment.json) identify a parent by URI only. Preserve onPage for subpages. Some live subjects were older pub.leaflet.document records. The [indexer](https://github.com/hyperlink-academy/leaflet/blob/main/appview/index.ts#L452-L482) validates records and writes them against a document, with account filtering upstream. The [document foreign key](https://github.com/hyperlink-academy/leaflet/blob/main/supabase/migrations/20250809164020_add_comments_table.sql) requires an indexed document. The [profile constraint was dropped](https://github.com/hyperlink-academy/leaflet/blob/main/supabase/migrations/20260528000000_drop_comments_profile_fkey.sql). This does not guarantee a third-party write will appear in Leaflet.
+- Pckt's published blog.pckt.block.noteEmbed identifies notes as mini posts. The blog.pckt.mini.post schema has optional subject and publication fields. Replies use strong references to root and parent. We saw replies without a subject, so subject discovery alone can miss descendants. Never infer article membership from the publication alone.
+- For Bluesky, prefer an explicitly linked, verified root. Treat [thread results](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/src/handlers/getPostThread.ts) as a bounded view. Review hidden replies, labels and signed-out visibility before displaying anything.
+- We checked the [Standard.site repository](https://tangled.org/standard.site/lexicons) and [DNS-designated schema publishers](https://atproto.com/guides/publishing-lexicons). None of the eight Standard.site or 39 Pckt schema names contained “comment”. We found no confirmed shared comment specification or public timetable. An unpublished proposal could still exist.
+
+Next, test a read-only adapter against fixtures for missing parents, changed CIDs, missing subjects, duplicate roots and blocked authors. Keep source-specific moderation and the blog's own rules. No cross-app posts were made and no external discussions have been imported into the blog.
