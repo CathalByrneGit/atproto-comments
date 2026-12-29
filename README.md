@@ -1,36 +1,96 @@
 # atproto-comments
 
-An experiment in adding comments to static blogs. Readers write public comments to their own AT Protocol accounts. The blog chooses which comments to display. No Bluesky post or announcement is required.
+Add an **AT Protocol discussion to any page you can build as HTML**. Readers keep comments in their own accounts. Your site decides which comments to display. The article URL connects the discussion, so you don't need a corresponding Bluesky post.
 
-**Prototype only.** The demo signs in through a browser OAuth client and offers a separate publish button. It lists backlink candidates. The offline renderer and moderation tests are separate from that page. A real authenticated write and a production GitHub Pages callback remain unverified.
+The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. Posting and interactive refresh are separate experimental examples.
 
-## Run locally
+## Try it in a minute
 
-Use Node 24, npm and Python 3. From the repository root run
+With Node.js 24 and npm, run these commands from a checkout.
 
 ```sh
 npm ci
-npm start
+npm run demo
 ```
 
-On Windows, run `npm ci`, then `npm run build`, then `py -3 start.py` or double-click `Start-Windows.cmd`. The launcher serves only the HTML and bundled JS at a temporary 127.0.0.1 address. Keep the terminal open through sign-out. Stop with Ctrl+C.
+Open the file URL printed by the command. The [example](examples/basic/demo.mjs) runs offline after installation and uses synthetic records. No account, R installation or server is required.
 
-Use a test handle hosted on Eurosky. The local launcher restricts outbound requests to known services. Only enter credentials on the provider’s HTTPS page. The development client may appear as localhost. Check that the only repository permission is create on `io.github.cathalbyrnegit.commentTest`. This trial name is not a DNS-published schema.
+![An article with two sample comments and a nested reply](examples/basic/preview.png)
 
-**Signing in does not publish.** The publish button creates a real public record which this client cannot edit or delete. The sample subject is a test URL. Checking backlinks shares it and your IP with Microcosm. Use harmless text and inspect the repository before retrying an uncertain submission.
+## Add it to your site
 
-## Verify the prototype
+For public reads, install Python 3 as `python3` alongside Node.js. The Python helper uses only the standard library. Run the reader at build time for each **published** article.
+
+**From any build tool**, put this marker in your HTML template where the discussion should appear.
+
+```html
+<h2>Comments</h2>
+<!-- atproto-comments -->
+```
+
+Run the following from the checkout, substituting your own public article URL and collection. Write to a separate output file so the input remains intact.
 
 ```sh
-npx playwright-core install chromium
-npm test
+npm run --silent comments -- https://example.org/posts/first/ \
+  --collection org.example.comment \
+  --template examples/basic/article.html > article-with-comments.html
 ```
 
-Alternatively set `CHROMIUM` to an installed executable. The automated test intercepts the OAuth and PDS requests locally. Run `python3 discover.py` separately to check a public bookmark through Constellation and its author’s PDS.
+Omit `--template` to print just the HTML fragment. You can paste it into a template partial or include it from a static site generator. The [example stylesheet](examples/basic/article.html) shows how to style the output with `.atproto-comments`, `.reply` and `.depth-1` through `.depth-3`.
 
-- [Test instructions and optional reference PDS check](TESTING.txt)
-- [Research, limitations and staged plan](Research.md)
-- [Local Codex handoff](AGENTS.md)
-- [Trial schema](comment.json) and [example HTTPS client metadata](oauth-client-metadata.json)
+**From Node.js**, install this checkout in your site with `npm install /path/to/atproto-comments`. The package is private on npm. No registry release is required.
 
-The metadata assumes the example blog's root domain. A project site hosted below a repository path needs its own client and callback URLs. This repository does not deploy anything.
+```js
+import { buildComments, insertComments } from 'atproto-comments'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+const { html, snapshot } = buildComments({
+  subject: 'https://example.org/posts/first/',
+  collection: 'org.example.comment',
+  stateDir: '.reader/cache'
+})
+
+if (snapshot.incomplete) console.warn('Some comments may be missing')
+const page = readFileSync('article.html', 'utf8')
+writeFileSync('output.html', insertComments(page, html))
+```
+
+The example URL and collection are placeholders. An empty discussion is expected until someone publishes a compatible record. To try the existing public trial record, run `npm run reader` and open `.reader/public/index.html`. This contacts external services and creates no public records.
+
+## What connects the comments?
+
+1. A writer creates a [comment record](src/comment.json) in the author's repository. Its subject is the canonical HTTPS article URL. A reply also references its parent by URI and CID.
+2. The builder asks [Constellation](https://constellation.microcosm.blue/) for links to that URL. It resolves each author's identity and checks the current record on their personal data server.
+3. It filters, deduplicates and escapes the comments, then groups replies under their verified parents. The template marker makes repeated builds safe.
+
+Choose a collection name under your own authority for a new project. The reader accepts collections with the same record shape. The OAuth examples use the trial collection `io.github.cathalbyrnegit.commentTest`. Changing the reader setting alone does not configure a writer. Keep the writer's schema, OAuth metadata and create-only permission in sync.
+
+## Moderation and reliability
+
+- **Post identity.** The reader removes queries, fragments and a final `index.html`. Keep trailing slashes consistent. Only send public URLs to the index.
+- **Moderation.** Add one account DID per line to `blocklist.txt` or one record URI per line to `hidden.txt` in your state directory. You can also pass `blocked` and `hidden` arrays. A hidden or changed parent hides its reply branch. The reader supports eight reply levels.
+- **State.** Keep the private state directory between builds and outside your published tree. The default is `.reader/cache/`. Each URL and collection gets a separate ledger. The builder revisits known records even during index outages. It cannot discover new authors while the index is unavailable.
+- **Freshness.** Failed reads may show marked cached comments for up to seven days since verification. A rebuild applies confirmed deletions and expiry. Published HTML stays unchanged between builds. Discovery is limited to two pages of 100 candidates with a 60-second network budget per discussion.
+- **Privacy.** Visitors see verified handles or “Unverified account”. Record references in HTML and JSON can contain public identifiers. Never publish your private ledger, moderation files or entire working directory.
+
+## What's been tested?
+
+| Feature | Evidence |
+| --- | --- |
+| Public write and anonymous read | One authorized Eurosky record matched its receipt and appeared at the 10, 60 and 300 second checks. |
+| HTTPS sign-in | The GitHub Pages test passed live refusal, authorization, exact scope checks, reload and sign-out. |
+| Cross-provider replies and failures | Simulated records and Chrome tests cover replies, changed parents, expiry, blocked accounts and outages. |
+| Site integration | Plain HTML example and a local R/litedown replica, including 375px layouts and JavaScript-free reading. |
+
+The reusable part is the build-time reader. The interactive example uses a local helper. Public posting from HTTPS and live cross-provider replies remain unverified. There is no production deployment or uptime guarantee.
+
+## Explore the repository
+
+- [Reusable reader and CLI](src/) · [Offline example](examples/basic/) · [OAuth and litedown examples](examples/README.md)
+- [Research and live test findings](research/README.md) · [Test procedures](research/TESTING.txt) · [Automated tests](tests/)
+
+Run `npm test` with Chromium installed. Use `npx playwright-core install chromium` or set `CHROMIUM` to the browser executable. The regular suite uses synthetic accounts and intercepts external requests. See the [examples guide](examples/README.md) for additional HTTPS and replica tests.
+
+## License
+
+[MIT](LICENSE)

@@ -1,8 +1,10 @@
+import {ready,created,resume} from './trial.js'
 import {BrowserOAuthClient} from '@atproto/oauth-client-browser'
-import schema from './comment.json'
+import schema from '../../src/comment.json'
 import meta from './oauth-client-metadata.json'
 const $ = id=>document.getElementById(id)
-const subject='https://cathalbyrnegit.github.io/posts/comment-test/'
+import post from './subject.json' with {type:'json'}
+const {subject}=post
 const collection=schema.id, scope=meta.scope
 const say=s=>$('status').textContent=s
 $('subject').textContent=subject
@@ -21,18 +23,23 @@ async function start(){
   const local=location.hostname==='127.0.0.1'
   const clientId=local?'http://localhost?'+new URLSearchParams({redirect_uri:location.origin+'/',scope}):meta.client_id
   const client=await BrowserOAuthClient.load({clientId,handleResolver:'https://eurosky.social'})
-  $('login').onclick=()=>client.signInRedirect($('account').value.trim(),{scope}).catch(e=>say(e.message))
+  $('login').onclick=()=>{
+    if(local)sessionStorage.setItem('trialHandle',$('account').value.trim().toLowerCase().replace(/^@/,''))
+    return client.signInRedirect($('account').value.trim(),{scope}).catch(e=>say(e.message))
+  }
   const denied=new URLSearchParams(location.hash.slice(1)).get('error')==='access_denied'
   const session=(await client.init().catch(()=>{
     history.replaceState(null,'',location.pathname)
     throw Error(denied?'Access denied. Start a fresh sign-in.':'Session unavailable. Start a fresh sign-in.')
   }))?.session
+  if(local)resume(!session)
   if(!session)return say('Signed out.')
   $('logout').disabled=false
   $('logout').onclick=async()=>{await session.signOut();location.reload()}
   const granted=(await session.getTokenInfo()).scope.split(' ').sort().join(' ')
   if(granted!==scope || scope!=='atproto repo:'+collection+'?action=create')return say('Permission mismatch. Sign out.')
   say('Signed in as '+session.did)
+  if(local && !await ready(session,scope,collection))return
   $('publish').disabled=false
   $('publish').onclick=async()=>{
     const text=$('draft').value.trim()
@@ -46,6 +53,7 @@ async function start(){
       sessionStorage.removeItem('draft')
       $('draft').value=''
       say('Created '+uri+' · '+cid)
+      if(local)created(uri,cid,session.did,record)
     }catch(e){say('Check your repository before retrying. Draft kept. Reload to sign in again. '+e.message)}
   }
 }

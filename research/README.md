@@ -4,11 +4,63 @@
 
 The main trade-off is discovery. A static copy can preserve what the blog has seen. It cannot find a previously unknown author while its only index is down. Moderation controls what appears here, not what someone can publish elsewhere.
 
-I chose flat comments, a trailing slash and an optional “Check for new comments” button. No announcement post is needed. The namespace and the sample post are placeholders. The report uses com.example.blog.comment for illustration. The runnable demo now uses io.github.cathalbyrnegit.commentTest for the local Eurosky experiment. The prototype is separate from the site. No account, domain, service, workflow change, deployment or public write was made.
+The prototype supports optional replies, a trailing slash and an optional “Check for new comments” button. No announcement post is needed. The namespace and the sample post are placeholders. The report uses com.example.blog.comment for illustration. The runnable demo now uses io.github.cathalbyrnegit.commentTest for the local Eurosky experiment. The prototype is separate from the site. The owner published one public trial record from the loopback demo. The live blog and deployment workflow were untouched.
 
 ## What the tests establish
 
-**Tested** means an observation or executable check, within the limits stated. **Read** means documentation or implementation source. **Assumed** marks a design choice, estimate or outstanding check. The [test instructions](TESTING.txt) distinguish local fixtures from live calls.
+**Tested** means an observation or executable check, within the limits stated. **Read** means documentation or implementation source. **Assumed** marks a design choice, estimate or outstanding check. The [test instructions](./TESTING.txt) distinguish local fixtures from live calls.
+
+### Local Eurosky trial
+
+**Tested before sign-in.** With normal certificate validation, Eurosky advertised itself as the authorization server. Constellation returned zero candidates for `https://cathalbyrnegit.github.io/posts/comment-test/` and `io.github.cathalbyrnegit.commentTest:subject`. This alone cannot establish that the account has no existing record. Chrome passed the offline suite. Simulated responses separately exercised the loopback collection gate, refresh request, anonymous receipt checks and scheduling.
+
+**Tested live on loopback, owner browser.** Eurosky sign-in succeeded. The page verified the handle in both directions, confirmed the Eurosky PDS and found the trial collection empty. After reload the SDK restored the session and completed a forced refresh with the same DID and exact scope `atproto repo:io.github.cathalbyrnegit.commentTest?action=create`. The later HTTPS test captured the consent wording.
+
+**Read.** The pinned SDK routes `getTokenInfo(true)` through a forced refresh. Session restoration on reload alone does not demonstrate refresh. The demo does not inspect or compare raw token values.
+
+**Tested live, publication and discovery.** The owner published once. An anonymous Eurosky `getRecord` request started at 0.0 seconds matched the create receipt’s URI and CID and the submitted type, exact trailing-slash subject and text. Constellation `getBacklinks` requests started at 10.0, 60.0 and 300.0 seconds after the create response. All three returned the matching URI. Exact indexing latency is unknown. A separate credential-free query found one candidate and resolved it through Eurosky with the matching URI, type, subject and suggested test text.
+
+**Tested after sign-out.** The page showed “Signed out” with publishing disabled. At 574.7 seconds after the create response, anonymous `getRecord` again matched the URI, CID, type, subject and text. Constellation again returned the matching URI. This confirms anonymous reading and discovery after local sign-out. Server-side token revocation was not tested.
+
+### Static reader prototype
+
+**Tested live.** `npm run reader` discovered one trial comment, verified the current Eurosky endpoint through PLC and generated HTML and JSON. With networking blocked, a second build displayed the cached comment and flagged incomplete results. A fresh connected build cleared both flags. Chrome opened the generated file with JavaScript disabled at 375px, displayed the snapshot text without horizontal overflow and made no network requests.
+
+**Tested with fixtures.** [Reader tests](../tests/reader-test.mjs) cover pagination, duplicate candidates, editing with an unavailable index, explicit deletion, transient read failures, seven-day expiry, unsupported PDS migration, moderation, escaping and inverted styles.
+
+**Scope.** The [reader](../src/reader.mjs) defaults to the single trial subject and supports per-post reads in the replica. Its [HTTPS helper](../src/public-read.py) uses fixed request paths and checked numeric addresses for discovered public hosts. The local ledger preserves URI order across builds. Deleted records lose their cached body and require a fresh read to reappear. A clean checkout has no persisted state. CI recovery and a Pages-compatible refresh remain open.
+
+### Local blog replica
+
+**Tested.** The original local checkout at `15f7067` was behind GitHub. The final preview used a separate clone of main at `2b2913b`, R 4.6.2 and litedown 1.1.2 with `LC_ALL=C.utf8`. [The replica builder](../examples/litedown/replica.py) ran the blog build including tag archives. It staged 11 released articles and a local test page with the trial URL. The future sentinel was absent. Only the test page displayed the trial comment. The other posts use empty local snapshots. Their URLs were not submitted to the index.
+
+**Tested in Chrome.** [The theme checks](../tests/replica-test.mjs) exercised no-JS reading at 375px in normal and inverted styles, aliases, moderation, repeated insertion, euro signs, escaping, long words and the staged file allowlist. One article measured 379px even with the discussion removed. A preview-only narrow-screen wrapping rule brought all 12 pages within 375px. No changes were made to the original blog checkout or workflow.
+
+### Interactive local preview
+
+**Tested live, read only.** The loopback preview refreshed the existing public comment without a rebuild. The PLC handle alias resolved back to the author DID through Eurosky. One refresh showed the unverified fallback and a subsequent check restored the verified handle. Chrome showed the full dotted background at 1920 × 950 in light and dark modes. The reply sign-in control fit at 375px.
+
+**Tested with mocks.** [Composer tests](../tests/interactive-test.mjs) cover the create-only OAuth redirect, reply selection across sign-in, a changed parent blocking submission, a simulated reply and refresh, sign-out, and suppression of orphaned and cyclic threads. No public reply was created. The earlier live sign-in used the standalone demo. The new per-post callback remains untested with a real provider.
+
+**Local design.** The [loopback server](../examples/litedown/preview.mjs) performs on-demand public reads. It passes a newly created URI to the reader to handle index lag. OAuth credentials stay in the browser. The hosted static site still needs a browser-compatible refresh implementation and HTTPS staging. Comments keep the same collection and subject. Replies include the parent URI and CID. The renderer hides a reply branch when its parent is missing, moderated or changed and caps depth at eight.
+
+### Provider discovery
+
+**Read.** [Datasette’s AT Protocol plugin](https://github.com/datasette/datasette-auth-atproto#how-it-works) accepts handles or DIDs, verifies the account and authorization server, requests only `atproto` and discards access tokens after authentication. Our [OAuth](https://atproto.com/specs/oauth) client starts with a handle and also requires create permission on the test collection.
+
+**Tested live, anonymous.** DNS TXT or the handle website, followed by a matching DID document and OAuth metadata, led to Eurosky for the trial author and to separate data and sign-in hosts for bsky.app. Chrome verified the new provider selection screen and connection policy without starting a login. The reader retrieved the existing public trial comment with its verified handle. No second account was used.
+
+**Tested with fixtures.** A self-hosted did:web author received a reply from a different PLC account server. The renderer checked the parent version and moderation. Browser mocks exercised separate data and authorization hosts and a simulated write. Direct HTTPS discovery uses public addresses on port 443 and rejects redirects. OAuth connections are limited to discovered hosts for the current post. This remains a single-user local launcher.
+
+**Open.** Run the new callback end-to-end with a second authorized provider. Confirm consent, declined access, sign-out, expiry, provider support for the trial schema, actual cross-provider replies, index coverage and HTTPS staging. Provider discovery alone cannot establish those results.
+
+### Refusal, expiry and local HTTPS
+
+**Tested in Chrome with simulated providers.** The interactive composer accepted an access denial without a code exchange, rejected insufficient and excessive grants, kept comments readable and retained a reply draft. Advancing the clock by one hour caused a refresh attempt. A simulated invalid grant stopped publication before a write request. A separate simulated HTTP 401 stopped submission after one rejected request. In both expiry cases a fresh sign-in restored the draft without submitting it. An ambiguous write failure still requires reconciliation.
+
+**Tested locally over real TLS.** The [HTTPS test](../tests/https-test.mjs) used a temporary CA and isolated Chrome trust database for comments.test on loopback. A separate unauthenticated HTTPS client fetched the metadata JSON. Chrome loaded the standalone demo, retrieved the metadata, followed a simulated provider redirect to the exact registered /oauth/ URL, cleared the fragment, exchanged a simulated code with PKCE and sent a simulated create request. No certificate exception, public deployment or live write was used.
+
+**Tested separately.** The temporary project site passed real Eurosky consent and callback checks as documented below. The local interactive replica still uses per-post loopback callbacks and a local read helper.
 
 ### 1 · Does a plain web URL get indexed?
 
@@ -18,21 +70,21 @@ I chose flat comments, a trailing slash and an optional “Check for new comment
 {"$type":"community.lexicon.bookmarks.bookmark","subject":"https://atproto.com/"}
 ```
 
-[discover.py](discover.py) also checked the [DID document](https://plc.directory/did:plc:7gm5ejhut7kia2kzglqfew5b), author filter, pagination and record URI. The response has DID, collection and record key, so fetch the actual text separately.
+[discover.py](./discover.py) also checked the [DID document](https://plc.directory/did:plc:7gm5ejhut7kia2kzglqfew5b), author filter, pagination and record URI. The response has DID, collection and record key, so fetch the actual text separately.
 
-**Read / assumed for the new collection.** [Constellation](https://constellation.microcosm.blue/) recursively indexes links. Use `source=com.example.blog.comment:subject`, with no leading dot or `.uri`. Pass both parameters through URLSearchParams once. The existing bookmark is a positive control. A fresh blog record, its indexing delay and removal remain untested. The prototype’s local test record never entered the public firehose.
+**Read.** [Constellation](https://constellation.microcosm.blue/) recursively indexes links. Use `source=com.example.blog.comment:subject`, with no leading dot or `.uri`. Pass both parameters through URLSearchParams once. The existing bookmark is a positive control. The Eurosky trial above confirms discovery for one fresh record. Removal remains untested.
 
 ### 2 · Can Pages handle OAuth and writing?
 
-**Tested in Chromium with simulated endpoints.** The pinned [browser client](https://www.npmjs.com/package/@atproto/oauth-client-browser/v/0.6.2) loaded the proposed metadata at an intercepted Pages origin. It pushed the authorization request (PAR), followed a simulated provider redirect to `/oauth/`, exchanged the code with the matching PKCE verifier, resolved the returned DID, and sent a DPoP-bound [createRecord](https://docs.bsky.app/docs/api/com-atproto-repo-create-record) request for the signed-in DID. The test checks headers, not server-side proof verification. No secret or token proxy in the app. [Test source](test.mjs) · [OAuth patterns](https://atproto.com/guides/oauth-patterns)
+**Tested in Chromium with simulated endpoints.** The pinned [browser client](https://www.npmjs.com/package/@atproto/oauth-client-browser/v/0.6.2) loaded the proposed metadata at an intercepted Pages origin. It pushed the authorization request (PAR), followed a simulated provider redirect to `/oauth/`, exchanged the code with the matching PKCE verifier, resolved the returned DID, and sent a DPoP-bound [createRecord](https://docs.bsky.app/docs/api/com-atproto-repo-create-record) request for the signed-in DID. The test checks headers, not server-side proof verification. No secret or token proxy in the app. [Test source](../tests/test.mjs) · [OAuth patterns](https://atproto.com/guides/oauth-patterns)
 
 **Tested locally.** [Reference PDS 0.7.3](https://unpkg.com/@atproto/pds@0.7.3/dist/repo/prepare.js) prepared a TID and CID with validation status `unknown`. Explicit `validate:true` failed for this unknown schema. Omit the flag and validate locally on every read and write. Preparation alone does not commit a record.
 
-**Assumed until staged.** A real Pages metadata fetch, completed consent, token exchange and authenticated write remain open. The live probes used the [loopback exception](https://atproto.com/specs/oauth). Production requires publicly fetchable HTTPS JSON, the exact registered redirect, WebCrypto, usable browser storage and CORS on all relevant endpoints. Keep fragment response mode and clear callback parameters. Use the SDK’s state, issuer and DID checks. Bind a random return token to a known post in tab storage. Never navigate to an arbitrary return URL.
+**Tested separately.** Eurosky sign-in succeeded on the Pages project site. The authenticated public write used the [loopback exception](https://atproto.com/specs/oauth). Writing from Pages remains untested. Production requires publicly fetchable HTTPS JSON, the exact registered redirect, WebCrypto, usable browser storage and CORS on all relevant endpoints. Keep fragment response mode and clear callback parameters. Use the SDK’s state, issuer and DID checks. Bind a random return token to a known post in tab storage. Never navigate to an arbitrary return URL.
 
 ### 3 · Does least privilege work?
 
-**Tested, up to login.** Both [bsky.social](https://bsky.social/.well-known/oauth-authorization-server) and [pds.mozzius.dev](https://pds.mozzius.dev/.well-known/oauth-authorization-server), a separate PDS endpoint, returned PAR 400 then 201 on the library’s retry, followed by authorization HTTP 200 and “Please authenticate to continue”. Both requests carried DPoP and the exact scope below. Neither advertised granular strings in its static scope list. [Observations](provider-observations.txt) · [Probe](probe.mjs). The browser initially rejected the workspace proxy certificate. Only these anonymous probes used a temporary TLS exception. Repeat with ordinary certificate validation before release. I did not verify who operates the second host.
+**Tested, up to login.** Both [bsky.social](https://bsky.social/.well-known/oauth-authorization-server) and [pds.mozzius.dev](https://pds.mozzius.dev/.well-known/oauth-authorization-server), a separate PDS endpoint, returned PAR 400 then 201 on the library’s retry, followed by authorization HTTP 200 and “Please authenticate to continue”. Both requests carried DPoP and the exact scope below. Neither advertised granular strings in its static scope list. [Observations](./provider-observations.txt) · [Probe](./probe.mjs). The browser initially rejected the workspace proxy certificate. Only these anonymous probes used a temporary TLS exception. Repeat with ordinary certificate validation before release. I did not verify who operates the second host.
 
 ```
 atproto repo:com.example.blog.comment?action=create
@@ -40,7 +92,7 @@ atproto repo:com.example.blog.comment?action=create
 
 **Tested locally / read.** The official scope matcher allowed create on this collection and rejected update, delete and create on a Bluesky post. The [PDS handler](https://unpkg.com/@atproto/pds@0.7.3/dist/api/com/atproto/repo/createRecord.js) checks the authenticated DID and create permission. [Permission syntax](https://atproto.com/specs/permission) · [Request guide](https://atproto.com/guides/permission-requests).
 
-**Assumed.** Expect a technical collection name and create permission. The [served consent UI code](https://bsky.social/@atproto/oauth-provider/~assets/scope-description-CveP7-p6.js) separates create, update and delete. The actual approval wording and granted token were not observed. A published permission set can add readable wording later. On refusal, missing scope or broader grant, keep reading available, disable writing, preserve the draft and offer sign-out. Never retry with `transition:generic`. Create-only covers any subject in that collection. It cannot restrict writes to this blog or let the widget edit or delete them.
+**Tested.** Eurosky showed “Repository” and “Publish changes” in the consent summary. The collection name and exact action were absent from the visible summary. The [served consent UI code](https://bsky.social/@atproto/oauth-provider/~assets/scope-description-CveP7-p6.js) separates create, update and delete. The earlier anonymous probes stopped before consent. The client checked the exact granted scope on both loopback and HTTPS. A published permission set can add readable wording later. On refusal, missing scope or broader grant, keep reading available, disable writing, preserve the draft and offer sign-out. Never retry with `transition:generic`. Create-only covers any subject in that collection. It cannot restrict writes to this blog or let the widget edit or delete them.
 
 ### 4 · How long does sign-in last?
 
@@ -66,7 +118,7 @@ On changed CID replace the old body after validation. Remove moved, invalid, hid
 
 **Read.** [Leaflet’s actual schema](https://tangled.org/leaflet.pub/leaflet/raw/66f9d44120048c2d2df64b29de562909d1308e97/lexicons/pub/leaflet/comment.json) requires an AT-URI subject, plaintext and creation time. It offers replies and facets. It becomes attractive if every article has its own AT record and other clients understand that record. A plain HTTPS subject fails its schema. [Standard.site](https://standard.site/) supplies publication and document records. I found no directly suitable URL comment type there or in the [Lexicon Community catalogue](https://lexicon.community/lexicons/). This was a targeted search.
 
-**Recommendation.** Keep the [own flat type](comment.json). A typed URI still needs an exact HTTPS allowlist in application code. If threading proves useful, add an optional parent strong reference, check the parent’s subject and CID, bound depth and handle missing parents. Reuse the widget by configuring its namespace and field mapping. Separate blog types mean separate permissions and less interoperability.
+**Recommendation.** Keep the [trial comment type](../src/comment.json). A typed URI still needs an exact HTTPS allowlist in application code. The prototype uses an optional parent reference and checks the parent’s subject and CID. Reuse the widget by configuring its namespace and field mapping. Separate blog types mean separate permissions and less interoperability.
 
 [atproto-wc](https://atproto-wc.iammatthias.com/components/comments/) demonstrates read-side backlink traversal. [Svebcomponents](https://github.com/svebcomponents/atproto/blob/main/packages/service-core/README.md) uses a bridge and requests Bluesky post creation plus like and repost operations. [Svelte ATProto OAuth](https://tangled.org/flo-bit.dev/svelte-atproto-oauth) explicitly offers a static browser entry point. [Datasette](https://github.com/datasette/datasette-auth-atproto) is a useful identity checklist but requests sign-in only. [MacKuba](https://mackuba.eu/2026/07/13/social-comments/) imports social replies and [Hervé](https://herve.bzh/comments-on-atproto/) describes the discovery problem. None of these examples establishes this whole flow.
 
@@ -86,11 +138,11 @@ Also publish a sanitized, versioned JSON snapshot alongside each released page. 
 
 ### 11 · What can go wrong?
 
-**Tested locally.** [The small renderer](render.mjs) escaped markup, collapsed duplicates, rejected the wrong subject and respected both moderation lists. It is a fixture renderer for PLC DIDs, not a general identity resolver. **Assumed production controls** follow.
+**Tested locally.** [The small renderer](../src/render.mjs) escaped markup, collapsed duplicates, rejected the wrong subject and respected both moderation lists. Identity discovery runs separately in the reader. **Assumed production controls** follow.
 
 - Anyone can publish spam without the widget. Apply DID blocks and URI hides before fetching and again before rendering. Keep lists as trimmed exact values in comments/blocklist.txt and comments/hidden.txt. A hide follows edits. A new key or DID evades it. Start with review of first-time authors, a per-author display cap and a switch to disable fresh results. Consider publishing hashes of moderation keys to avoid a browsable public blocklist. Hashes are guessable. A browser filter can always be bypassed.
 - Enforce TID, type, 1–1,000 graphemes, 4,096 UTF-8 bytes, nonblank text, valid dates and an exact published subject. Limit future timestamps, sort by first verified observation and use URI to break ties. Escape for HTML or use textContent. No remote images, HTML, Markdown or automatic links. If links come later, parse absolute HTTP(S) only and set `rel="nofollow ugc noopener"`.
-- Show an isolated DID by default. Display a [handle](https://atproto.com/specs/handle) only after resolving it to the same DID and checking that DID’s alsoKnownAs in reverse. Keep the DID visible, isolate bidirectional text and wrap long words. Never grant moderation by display name.
+- Use “Unverified account” if a handle cannot be confirmed. Display a [handle](https://atproto.com/specs/handle) only after resolving it to the same DID and checking that DID’s alsoKnownAs in reverse. Keep the DID for moderation, isolate bidirectional text and wrap long words. Never grant moderation by display name.
 - For CI requests derived from identity data, use a hardened outbound client. Require HTTPS on 443, no credentials or redirects, check all A/AAAA answers against nonpublic ranges including mapped IPv6, pin the vetted address for connection with hostname TLS verification and check the peer. Cover did:web too. Reject on uncertainty. Start with 64 KiB decoded per record, 256 KiB per index page, 5 seconds per request, four concurrent requests, two pages per post and a 60-second overall budget. Bound decompression and JSON nesting. Back off on 429/5xx, honor Retry-After, continue from checkpoints and show incomplete results honestly. The supplied network check uses fixed hosts only.
 - Browser JavaScript cannot reliably check DNS or pin IPs. For fresh results use approved CORS-capable hosts or a reviewed public resolver, omit credentials and referrers, avoid arbitrary service URLs, and leave unsupported hosts to the hardened build. Never expose a moderation secret in the client. A compromised PDS can misstate contents. Direct PDS reads do not independently verify signed repo history.
 
@@ -109,11 +161,24 @@ Explain the seven-day stale limit, actual artifact retention, visible identifier
 1. **Protect publishing.** Work in a site branch first. Review [build.R](https://github.com/CathalByrneGit/cathalbyrnegit.github.io/blob/main/build.R), [site config](https://github.com/CathalByrneGit/cathalbyrnegit.github.io/blob/main/_litedown.yml) and [litedown NEWS](https://github.com/yihui/litedown/blob/main/NEWS.md). Pin the tested R packages. Use `LC_ALL=C.utf8 Rscript build.R`. Use css/js options supported by that version. Keep tooling outside the copied tree or explicitly exclude it. The Markdown pattern can build research notes and rsync can publish source, node_modules and private drafts. Do not copy this report into the site.
 2. **Ship a fixture read path first.** After fuse_site and asset rewrites, replace a marked region in released post HTML only. Re-run safely even on unchanged pages. Derive keys from directories without extending the single-line frontmatter parser. Apply both moderation files. Test logged out with JS off, slash and index links, euro signs, dark inversion, long words and 375px. Inspect the final _site tree for future posts, JSON leaks and accidental pages.
 3. **Add live discovery to the build.** Start with reviewed URIs, implement the hardened fetcher, snapshots and bounded reconciliation above. Test edit, delete, DID migration, outage, spam and moderation between builds. Keep daily 06:30 UTC, push and manual rebuilds. For urgent hides trigger a rebuild. Remove hidden text from all current outputs. Then add optional browser refresh with identical validation and moderation.
-4. **Gate publishing.** Choose the real authority, publish the schema, and generate callback HTML after the build since git ignores HTML. Serve the [metadata](oauth-client-metadata.json) as JSON. Bundle with npm ci and esbuild from the lockfile. Test authorized staging on both providers, including mobile Safari, refused scope, expired session, sign-out, duplicate submit and deletion. Show pending after a write until verified. Do not enable public writing before a real record returns through the index and reaches the next static build.
+4. **Gate publishing.** Choose the real authority, publish the schema, and generate callback HTML after the build since git ignores HTML. Serve the [metadata](../examples/oauth/oauth-client-metadata.json) as JSON. Bundle with npm ci and esbuild from the lockfile. Test authorized staging on both providers, including mobile Safari, refused scope, expired session, sign-out, duplicate submit and deletion. Show pending after a write until verified. Do not enable public writing before a real record returns through the index and reaches the next static build.
 5. **Extract only after a second use.** Keep the subject mapping, renderer, fetcher and OAuth adapter separate. Move them to a standalone package if another site needs them. Keep owner policy and theme local.
 
 ## Cost and upkeep
 
 **Assumed.** Budget $0 incremental monthly infrastructure for a small existing public Pages site within current quotas, using public endpoints without a paid SLA. Domain registration, if needed, is separate. The owner maintains DNS, metadata, lockfiles, R versions, the URI backup, moderation and outage checks. Review provider changes and test sign-in after SDK upgrades. A filtered Jetstream consumer adds a continuously running process, disk, patching, backups and monitoring. [DigitalOcean’s example prices](https://www.digitalocean.com/pricing/droplets) are $4/month for 512 MiB or $6 for 1 GiB before extras. This is a starting estimate, not a capacity test or quote for archival replay.
 
-**Remaining verification.** No production Pages deployment, actual site R build, phone hardware test, authenticated provider grant, public test comment, index latency measurement or outage history. The 375px check covers horizontal overflow in the isolated demo with normal and inverted styles, not the live blog theme.
+**Remaining verification.** No production Pages deployment, phone hardware test, repeated latency measurements or outage history. The blog theme was tested in the local replica only.
+
+### Temporary project-site staging
+
+**Tested locally.** The isolated sign-in-only build uses the project prefix on the client ID, script and callback. Chrome passed refusal, exact grant verification, handle verification, reload and sign-out with an intercepted provider over local TLS. The test identified and corrected a trailing slash mismatch in issuer and audience checks. The build requests the same limited scope but has no record creation handler.
+
+**Prepared.** The [staging commit](https://github.com/CathalByrneGit/atproto-comments/commit/c432220126f09dc1f7e2bdbe4fea80f93f619ce2) contains five allowlisted files. Its tree and local file hashes were checked. The [Pages deployment](https://github.com/CathalByrneGit/atproto-comments/actions/runs/52410028024) succeeded.
+
+**Tested on public HTTPS.** The project root, OAuth metadata, callback directory and script returned HTTP 200 without redirects and matched the local files byte for byte. The metadata was served as application/json. Chrome loaded the hosted client with an intercepted provider and passed denial, sign-in, callback cleanup, reload and sign-out without a write.
+
+
+**Tested live with Eurosky on GitHub Pages.** The owner denied access and returned to the cancellation message. A fresh request showed “Authorize”, “Repository” and “Publish changes”, with “Deny access” and “Authorize” controls. After approval, the hosted client verified the handle in both directions, the account server, issuer, audience and exact grant `atproto repo:io.github.cathalbyrnegit.commentTest?action=create`. Reload restored the session and repeated verification. Sign-out returned to the signed-out form. No comment was published.
+
+**Limits.** Reload alone does not demonstrate token rotation. Remote token revocation was not independently verified. Explain the exact permission before redirect because the provider summary is broad. The production blog callback and writing from HTTPS remain untested.

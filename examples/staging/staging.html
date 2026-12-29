@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://eurosky.social https://plc.directory; base-uri 'none'; form-action 'none'">
+<title>Comment sign-in test</title>
+<style>
+:root{color-scheme:light dark;--accent:light-dark(#1e5c56,#8acbc0)}
+body{margin:0 auto;padding:clamp(1rem,6vw,4rem) 1.25rem;max-width:38rem;background:light-dark(#eae4d8,#201a0e);color:light-dark(#2c2720,#eae4d8);font:1.07rem/1.6 Georgia,serif;overflow-wrap:anywhere}
+h1,small,label,button,input,#status{font-family:system-ui,sans-serif}
+small{color:var(--accent);font-weight:bold;letter-spacing:.1em}
+h1{line-height:1.2}
+input,button{box-sizing:border-box;font-size:1rem;padding:.75rem;border-radius:.3rem;border:1px solid var(--accent);margin:.35rem 0;width:100%}
+button{color:light-dark(white,#201a0e);background:var(--accent);font-weight:bold;cursor:pointer}
+#status{border-top:2px solid var(--accent);padding:1rem 0}
+</style></head>
+<body><main>
+<small>AT PROTOCOL · HTTPS STAGING</small>
+<h1>Comment sign-in test</h1>
+<p>Use an authorized Eurosky test account only. This page checks sign-in and sign-out. It cannot publish a comment.</p>
+<p>The test requests basic account access and permission to create records in <code>io.github.cathalbyrnegit.commentTest</code>. Decline any other permissions.</p>
+<p>Sign-in contacts Eurosky and plc.directory. The browser stores your session on this GitHub Pages origin. Use a private window and sign out when finished.</p>
+<form id="signin" hidden><label>Test handle<input required id="handle" autocomplete="off" placeholder="name.eurosky.social"></label>
+<button>Continue to Eurosky</button></form>
+<p id="status" role="status">Checking session…</p>
+<button hidden id="restore">Reload to check session</button>
+<button hidden id="logout">Sign out</button>
+<noscript>JavaScript is required for this sign-in test.</noscript>
+</main><script defer src="/atproto-comments/staging.js"></script></body></html>
