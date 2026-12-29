@@ -1,7 +1,5 @@
 # atproto-comments
 
-[Stage 3 read-only API for multiple discussion sources](src/interop/README.md)
-
 Add an **AT Protocol discussion to any page you can build as HTML**. Readers keep comments in their own accounts. Your site decides which comments to display. The article URL connects the discussion, so you don't need a corresponding Bluesky post.
 
 The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. The optional [browser widget](examples/browser/README.md) checks for new comments on page load and supports sign-in and replies from a static HTTPS site.
@@ -60,6 +58,23 @@ if (snapshot.incomplete) console.warn('Some comments may be missing')
 const page = readFileSync('article.html', 'utf8')
 writeFileSync('output.html', insertComments(page, html))
 ```
+
+### Optional outside discussions
+
+Use the same template marker and `insertComments` function with the [multi-source reader](src/interop/README.md). Provide a publisher-selected Standard.site document AT URI, a Bluesky announcement reference, or both. Leave out either field if you have no matching discussion. No external account or linked article is required for native comments.
+
+```js
+import { buildDiscussion } from 'atproto-comments/interop'
+
+const { html, snapshot, status } = buildDiscussion({
+  subject: 'https://example.org/posts/first/',
+  collection: 'org.example.comment',
+  stateDir: '.reader/cache',
+  document: process.env.ARTICLE_DOCUMENT
+})
+```
+
+The snapshot covers native comments. Check `status` for external sources with partial or unavailable results. Only the rendered HTML belongs in the published site. These external reads occur when the site builds. Public reads currently require Python 3. Run `npm run test:package` in the checkout to test a tarball in a temporary consumer project with simulated data. npm may download dependencies.
 
 The example URL and collection are placeholders. An empty discussion is expected until someone publishes a compatible record. To try the existing public trial record, run `npm run reader` and open `.reader/public/index.html`. This contacts external services and creates no public records.
 

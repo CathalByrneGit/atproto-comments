@@ -22,7 +22,8 @@
     "browser:preview": "node examples/browser/preview.mjs",
     "browser:build": "node examples/browser/build.mjs",
     "test:browser": "node tests/widget-build.mjs && node tests/interactive-test.mjs --browser",
-    "test:browser:live": "node tests/browser-live.mjs"
+    "test:browser:live": "node tests/browser-live.mjs",
+    "test:package": "node tests/package.mjs"
   },
   "type": "commonjs",
   "dependencies": {
@@ -31,7 +32,10 @@
   },
   "private": true,
   "description": "Build static AT Protocol comment threads for canonical HTTPS URLs",
-  "exports": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./interop": "./src/interop/public.mjs"
+  },
   "files": [
     "src"
   ],
