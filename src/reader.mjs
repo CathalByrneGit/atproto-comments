@@ -8,7 +8,7 @@ const lifetime=7*86400000
 const txt=fileURLToPath(new URL('./resolve-txt.mjs',import.meta.url))
 const helper=fileURLToPath(new URL('./public-read.py',import.meta.url))
 
-function publicRead(host,path,params,timeout){
+export function publicRead(host,path,params,timeout){
   if(path==='/resolve-handle'){
     const start=Date.now()
     const did=execFileSync(process.execPath,[txt,host],{encoding:'utf8',timeout,maxBuffer:4096,stdio:['ignore','pipe','ignore']})

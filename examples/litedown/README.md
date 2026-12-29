@@ -59,3 +59,14 @@ For a separate static publishing repository, copy the contents of the reviewed o
 ## Verify the integration
 
 `npm run test:litedown` builds the sample and checks a synthetic site under a project subpath with Chrome. Set `CHROMIUM` to your browser executable if needed. The [blog replica](../README.md#preview-in-the-blog-theme) also uses this R helper. Its internal `replica` mode reads previously saved snapshots. Its temporary test post and release sentinel are excluded from the reusable sample.
+
+### Optional read-only external discussions
+
+After staging native comments, run
+```sh
+node examples/litedown/external.mjs _site .reader/blog https://example.org discussions.json
+```
+
+Use a JSON object keyed by released article paths such as `/posts/example/`. Each value accepts a `document` (publisher-selected Standard.site document AT URI), a `post` (Bluesky announcement object with `uri` and `cid`), or both. Use an empty object for no imports. Only select your own verified mappings. The document URL or announcement link must exactly match the article. The announcement itself stays out of the discussion.
+
+The resulting section is separate from the interactive native thread. Each build reads current public data and applies local moderation, Leaflet document hides, and Bluesky label and thread filters. Pckt uses public records and local moderation. App-specific visibility may differ. The adapter does not import held items into the dashboard. Use the existing hidden URI or blocked DID lists. Up to 50 candidates per document source, 200 Bluesky nodes and 25 handle checks per article are considered, subject to the shared 100-request discovery budget. Outages and larger threads can leave results incomplete. No external records are written.

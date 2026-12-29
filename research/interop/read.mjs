@@ -5,13 +5,14 @@ import {didSource,repository} from '../../src/handle.mjs'
 const helper=fileURLToPath(new URL('../../src/public-read.py',import.meta.url))
 const cache=new Map()
 let remaining=100
-export function read(host,path,params={}){
+export function read(host,path,params={},optional=false){
   if(remaining--<=0)throw Error('Request limit reached')
   const args=[helper,'--research',host,path,new URLSearchParams(params).toString()]
   let result
   try{
     result=JSON.parse(execFileSync('python3',args,{timeout:6500,maxBuffer:300000,stdio:['ignore','pipe','ignore']}))
   }catch{throw Error('Public read unavailable')}
+  if(optional&&[400,404].includes(result[0])&&result[1]?.error==='RecordNotFound')return null
   if(result[0]!==200)throw Error('Public record unavailable')
   return result[1]
 }
