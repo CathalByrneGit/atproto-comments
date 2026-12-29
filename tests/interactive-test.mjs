@@ -36,7 +36,7 @@ const origin='http://127.0.0.1:41234',path=new URL(subject).pathname
 const pageHtml=inject('<html><meta name="viewport" content="width=device-width"><body><footer></footer><script src="/interactive.js"></script></body></html>',subject,{version:1,subject,rows:[root]},empty,empty)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
 try{
-  for(const scenario of ['denied','missing','broader','expired','rejected','normal']){
+  for(const scenario of ['closed','closing','denied','missing','broader','expired','rejected','normal']){
     const page=await browser.newPage({viewport:{width:375,height:812}})
     page.setDefaultTimeout(4500)
     let par,writes=0,changed=scenario==='normal',checks=0,refreshes=0,exchanges=0
@@ -49,13 +49,19 @@ try{
       if(u.origin===origin){
         if(p==='/interactive.js')return route.fulfill({body:readFileSync('.reader/interactive.js'),contentType:'application/javascript'})
         if(req.method()==='POST'){
+          if(req.headers()['x-comment-policy'])return respond({policy:mode==='closing'?'closed':'open'})
+          if(req.headers()['x-report-uri']){
+            assert.equal(req.headers()['x-report-uri'],uri)
+            assert.equal(req.headers()['x-report-cid'],cid)
+            return respond({})
+          }
           if(req.headers()['x-sign-in-handle'])return respond({did,handle,issuer:new URL(issuer).hostname,pds:new URL(pds).hostname})
           if(req.headers()['x-check-parent'])return respond({uri,cid:changed?'changed':cid})
           checks++
           assert.equal(req.headers()['x-record-uri'],reply.uri)
           return respond({html:html([root,reply]),found:true,incomplete:false})
         }
-        return route.fulfill({body:pageHtml,contentType:'text/html'})
+        return route.fulfill({body:mode==='closed'?pageHtml.replace('data-policy="open"','data-policy="closed"'):pageHtml,contentType:'text/html'})
       }
 
       if(u.hostname==='plc.directory')return respond({id:did,alsoKnownAs:['at://'+handle],service:[{id:'#atproto_pds',type:'AtprotoPersonalDataServer',serviceEndpoint:pds}]})
@@ -98,10 +104,18 @@ try{
     assert(!(await page.locator('body').innerText()).includes(did))
     await page.evaluate(key=>sessionStorage.setItem(key,'Answer'),'draft:'+path+':'+uri)
     async function login(){
-      await page.click('.reply-action')
+      await page.getByRole('button',{name:'Reply',exact:true}).click()
       await page.fill('#account',handle)
       await page.click('#signin button')
       await page.click('#continue')
+    }
+    if(mode==='closed'){
+      await page.getByRole('button',{name:'Report',exact:true}).click()
+      await page.getByText('Reported to site owner').waitFor()
+      assert.equal(await page.getByRole('button',{name:'Reply'}).count(),0)
+      assert.equal(await page.isVisible('#login'),false)
+      await page.close()
+      continue
     }
     await login()
     if(['denied','missing','broader'].includes(mode)){
@@ -116,6 +130,14 @@ try{
       continue
     }
     try{await page.fill('#draft','Answer')}catch(e){console.log(await page.locator('#status').textContent());throw e}
+    if(mode==='closing'){
+      await page.click('#publish')
+      await page.getByText('This discussion is closed.').waitFor()
+      assert.equal(writes,0)
+      assert.equal(await page.isVisible('#publish'),false)
+      await page.close()
+      continue
+    }
     if(mode==='expired'||mode==='rejected'){
       if(mode==='expired')await page.clock.setFixedTime(new Date(Date.now()+3600000))
       await page.click('#publish')

@@ -1,3 +1,6 @@
+import {moderation} from '../../src/moderation.mjs'
+import {report} from '../../dashboard/decisions.mjs'
+import {threads} from '../../src/render.mjs'
 import {createServer} from 'node:http'
 import {readFileSync,readdirSync,existsSync} from 'node:fs'
 import {execFile} from 'node:child_process'
@@ -13,21 +16,33 @@ import {inject} from './integrate.mjs'
 const root='.reader/site'
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.png':'image/png'}
 const read=path=>readFileSync(path,'utf8')
-function filters(name){
-  return new Set(read('.reader/'+name+'.txt').split('\n').map(s=>s.trim()).filter(Boolean))
+function snapshotFor(subject){
+  const dir=subject===post.subject?'.reader':'.reader/posts/'+encodeURIComponent(subject)
+  const file=dir+'/public/comments.json'
+  return existsSync(file)?JSON.parse(read(file)):null
+}
+function visible(subject,rules){
+  const snapshot=snapshotFor(subject)
+  if(snapshot?.subject!==subject)return []
+  return threads(snapshot.rows.filter(r=>rules.accepts(r)&&Date.now()-r.verifiedAt<7*86400000),
+    subject,rules.blocked,rules.hidden).map(({row})=>row)
 }
 
 if(process.argv[2]==='discover'){
   process.stdout.write(JSON.stringify(discover(process.argv[3])))
 }else if(process.argv[2]==='parent'){
-  const parent=checkParent(process.argv[4],process.argv[3],filters('blocklist'),filters('hidden'))
+  const rules=moderation('.reader')
+  const allowed=rules.policy!=='closed'&&visible(process.argv[3],rules).some(row=>row.uri===process.argv[4])
+  const parent=allowed?checkParent(process.argv[4],process.argv[3],rules.blocked,rules.hidden):null
   process.stdout.write(JSON.stringify(parent))
 }else if(process.argv[2]==='refresh'){
   // Keep the blocking, bounded public reader outside the HTTP event loop.
   const subject=process.argv[3],receipt=process.argv[4]
-  const {rows,incomplete}=run({subject,receipt})
-  const html=render(rows,subject,filters('blocklist'),filters('hidden'))
-  process.stdout.write(JSON.stringify({html,incomplete,found:rows.some(r=>r.uri===receipt&&!r.stale)}))
+  const {incomplete}=run({subject,receipt})
+  const rules=moderation('.reader')
+  const rows=visible(subject,rules)
+  const html=render(rows,subject,rules.blocked,rules.hidden)
+  process.stdout.write(JSON.stringify({html,incomplete,policy:rules.policy,found:rows.some(r=>r.uri===receipt&&!r.stale)}))
 }else{
   const files=new Map()
   for(const entry of readdirSync(root,{recursive:true,withFileTypes:true})){
@@ -57,6 +72,14 @@ if(process.argv[2]==='discover'){
       extra=connections.get(subject)||''
       if(req.method==='POST'&&subject){
         if(req.headers.origin!=='http://'+host||req.headers['x-comment-check']!=='1')return send(403)
+        const rules=moderation('.reader')
+        if(req.headers['x-comment-policy']==='1')return send(200,JSON.stringify({policy:rules.policy}),'application/json')
+        if(req.headers['x-report-uri']){
+          const item=visible(subject,rules).find(row=>row.uri===req.headers['x-report-uri']&&row.cid===req.headers['x-report-cid'])
+          if(!item)return send(404)
+          report('.reader',item)
+          return send(204)
+        }
         if(busy)return send(429)
         const receipt=req.headers['x-record-uri']||''
         if(receipt&&!identity(receipt))return send(400)
@@ -82,9 +105,8 @@ if(process.argv[2]==='discover'){
       // No third-party scripts share an origin with the browser's OAuth storage.
       let html=read(file).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
       if(subject){
-        const dir=subject===post.subject?'.reader':'.reader/posts/'+encodeURIComponent(subject)
-        const snapshot=dir+'/public/comments.json'
-        html=inject(html,subject,existsSync(snapshot)?JSON.parse(read(snapshot)):null,filters('blocklist'),filters('hidden'))
+        const rules=moderation('.reader')
+        html=inject(html,subject,snapshotFor(subject),rules.blocked,rules.hidden,Date.now(),rules)
         html=html.replace('</body>','<script defer src="/interactive.js"></script></body>')
       }
       send(200,html,type)

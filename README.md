@@ -67,6 +67,8 @@ Choose a collection name under your own authority for a new project. The reader 
 
 ## Moderation and reliability
 
+Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It opens a private queue of synthetic comments via a one-use local link. Run `npm run moderate` for your own default state directory. Choose open, first-time approval, manual approval or closed. You can hide comments and conversations, block authors and undo decisions. Rebuild to apply changes to static pages. These controls affect your site only.
+
 - **Post identity.** The reader removes queries, fragments and a final `index.html`. Keep trailing slashes consistent. Only send public URLs to the index.
 - **Moderation.** Add one account DID per line to `blocklist.txt` or one record URI per line to `hidden.txt` in your state directory. You can also pass `blocked` and `hidden` arrays. A hidden or changed parent hides its reply branch. The reader supports eight reply levels.
 - **State.** Keep the private state directory between builds and outside your published tree. The default is `.reader/cache/`. Each URL and collection gets a separate ledger. The builder revisits known records even during index outages. It cannot discover new authors while the index is unavailable.

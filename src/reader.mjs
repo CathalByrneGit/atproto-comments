@@ -62,7 +62,7 @@ export function checkParent(uri,subject,blocked,hidden,read=publicRead){
   return null
 }
 
-export function build({subject,collection:nsid,read=publicRead,now=Date.now(),previous={},blocked=new Set(),hidden=new Set()}={}){
+export function build({subject,collection:nsid,read=publicRead,now=Date.now(),previous={},accepts=()=>true,blocked=new Set(),hidden=new Set()}={}){
   subject=canonicalSubject(subject)
   const {identity,clean,threads,render}=makeRenderer(nsid)
   const type=nsid??collection
@@ -129,7 +129,9 @@ export function build({subject,collection:nsid,read=publicRead,now=Date.now(),pr
       rows.push({uri,handle:handles.get(did),cid:row.cid,value,verifiedAt:row.verifiedAt,stale:row.stale})
   }
 
-  const visible=threads(rows,subject,blocked,hidden,now).map(({row})=>row)
+  const review=threads(rows,subject,blocked,hidden,now).map(({row})=>row)
+  // Run threading again so no reply leaks through an unapproved parent.
+  const visible=threads(review.filter(accepts),subject,blocked,hidden,now).map(({row})=>row)
   const body=render(visible,subject,blocked,hidden,now)
   const html=`<!doctype html>
 <html lang="en"><meta charset="utf-8">
@@ -149,5 +151,5 @@ ${body||(incomplete?'<p>No verified comments available.</p>':'<p>No comments yet
   const fragment='<section class="atproto-comments" aria-label="Comments">'+
     (incomplete?'<p>Some comments may be missing.</p>':'')+
     (body||(incomplete?'<p>No verified comments available.</p>':'<p>No comments yet.</p>'))+'</section>'
-  return {html,fragment,ledger:[...ledger],snapshot:{version:1,subject,collection:type,generatedAt:now,incomplete,rows:visible}}
+  return {html,fragment,review,ledger:[...ledger],snapshot:{version:1,subject,collection:type,generatedAt:now,incomplete,rows:visible}}
 }

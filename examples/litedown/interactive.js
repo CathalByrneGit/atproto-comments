@@ -6,6 +6,7 @@ import post from '../oauth/subject.json'
 
 const section=document.querySelector('#discussion')
 const subject=section.dataset.subject
+let closed=section.dataset.policy==='closed'
 const collection=schema.id
 const scope='atproto repo:'+collection+'?action=create'
 const path=new URL(subject).pathname
@@ -30,6 +31,14 @@ section.insertAdjacentHTML('beforeend',`
 <p class="note">Publishing creates a public record linked to your account. Anyone can copy it. This preview cannot edit or delete it. Publishing also checks for new comments.</p>
 <button id="publish" class="primary">Publish publicly</button>
 </div></div>`)
+function showPolicy(policy){
+  closed=policy==='closed'
+  if(closed){
+    for(const id of ['editor','login','signin','provider','target'])$(id).hidden=true
+    $('updates').textContent='This discussion is closed.'
+  }
+}
+showPolicy(section.dataset.policy)
 const say=message=>$('status').textContent=message
 const replyKey='reply:'+path
 let parent, signedIn=false, trialTaken=false, lockPrefix=''
@@ -39,13 +48,13 @@ function select(article){
   parent=article?{uri:article.dataset.uri,cid:article.dataset.cid}:undefined
   if(parent)sessionStorage.setItem(replyKey,JSON.stringify(parent))
   else sessionStorage.removeItem(replyKey)
-  $('target').hidden=!parent
+  $('target').hidden=closed||!parent
   $('target').querySelector('span').textContent=article?'Replying to '+article.querySelector('bdi').textContent:''
   $('draft').value=sessionStorage.getItem(draft())||''
   $('publish').textContent=parent?'Publish reply publicly':'Publish publicly'
   const locked=signedIn&&sessionStorage.getItem(lock())
-  $('editor').hidden=!signedIn||!!locked||(!parent&&trialTaken)
-  if(signedIn){
+  $('editor').hidden=closed||!signedIn||!!locked||(!parent&&trialTaken)
+  if(signedIn&&!closed){
     $('publish').disabled=false
     $('updates').textContent=locked?'Already submitted here. Check your repository before trying again.':
       !parent&&trialTaken?'The trial collection already has a record. You can reply, but a repeat test comment is disabled.':''
@@ -63,7 +72,21 @@ function attachReplies(){
       if(!signedIn){$('signin').hidden=false;$('account').focus()}
       else if(!$('editor').hidden)$('draft').focus()
     }
-    article.append(button)
+    const report=document.createElement('button')
+    report.className='reply-action'
+    report.textContent='Report'
+    report.onclick=async()=>{
+      report.disabled=true
+      try{
+        const response=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
+          'X-Comment-Check':'1','X-Report-URI':article.dataset.uri,'X-Report-CID':article.dataset.cid
+        }})
+        if(!response.ok)throw Error()
+        report.textContent='Reported to site owner'
+      }catch{report.disabled=false;report.textContent='Retry report'}
+    }
+    if(!closed)article.append(button)
+    article.append(report)
     if(saved?.uri===article.dataset.uri&&saved.cid===article.dataset.cid)selected=article
   }
   select(selected)
@@ -82,12 +105,13 @@ async function refresh(){
     if(receipt)headers['X-Record-URI']=receipt
     const response=await fetch(path,{method:'POST',headers,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(68000)})
     if(!response.ok)throw Error()
-    const {html,incomplete,found}=await response.json()
+    const {html,incomplete,found,policy}=await response.json()
+    if(policy&&closed!==(policy==='closed')){location.reload();return}
     // The local reader validates and escapes all remote content before returning this fragment.
     $('comment-list').innerHTML=html||(incomplete?'<p>No verified comments available.</p>':'<p>No comments yet.</p>')
     attachReplies()
     if(found)sessionStorage.removeItem(pending)
-    $('updates').textContent=receipt&&!found?'Published. Still awaiting public verification. Check again later.':
+    $('updates').textContent=closed?'This discussion is closed.':receipt&&!found?'Published to your account. Awaiting verification or moderation.':
       incomplete?'Some sources were unavailable. Results may be incomplete.':'Comments are up to date.'
   }catch{$('updates').textContent='Could not refresh. The previous discussion is still shown.'}
   finally{$('check').disabled=false}
@@ -187,7 +211,7 @@ async function restore(){
   $('publish').onclick=async()=>{
     const text=$('draft').value.trim()
     if(!text||new TextEncoder().encode(text).length>4096||[...new Intl.Segmenter().segment(text)].length>1000)return say('Enter 1–1,000 characters, up to 4,096 bytes.')
-    if(sessionStorage.getItem(lock())||$('check').disabled)return
+    if(closed||sessionStorage.getItem(lock())||$('check').disabled)return
     const submittedDraft=draft(),submittedLock=lock()
     const reply=parent
     const controls=section.querySelectorAll('button,textarea')
@@ -196,6 +220,14 @@ async function restore(){
 
     const record={$type:collection,subject,text,createdAt:new Date().toISOString()}
     try{
+      const policyCheck=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',
+        headers:{'X-Comment-Check':'1','X-Comment-Policy':'1'},signal:AbortSignal.timeout(6000)})
+      if(!policyCheck.ok)throw Error()
+      const {policy}=await policyCheck.json()
+      if(!['open','manual','first'].includes(policy)){
+        showPolicy('closed')
+        return
+      }
       if(reply){
         const check=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
           'X-Comment-Check':'1','X-Check-Parent':'1','X-Record-URI':reply.uri
