@@ -1,15 +1,7 @@
-import {CID} from 'multiformats/cid'
+import {fetchRecord} from './records.mjs'
 import {read,pds,schemas} from './read.mjs'
 
 const documentType='site.standard.document'
-function fetchRecord(uri,type){
-  const [scheme,empty,repo,collection,rkey,...rest]=uri.split('/')
-  if(scheme!=='at:'||empty||collection!==type||rest.length||!rkey||!/^[-a-zA-Z0-9._~:]{1,512}$/.test(rkey))throw Error('Invalid reference')
-  const record=read(pds(repo),'/xrpc/com.atproto.repo.getRecord',{repo,collection,rkey})
-  if(record.uri!==uri||record.value.$type!==type||!CID.parse(record.cid))throw Error('Unexpected record')
-  return record
-}
-
 function sample(collection){
   const stats={listed:0,linked:0,rediscovered:0,documents:0,publications:0,threads:0,parents:0,errors:0}
   const {repos}=read('bsky.network','/xrpc/com.atproto.sync.listReposByCollection',{collection,limit:10})

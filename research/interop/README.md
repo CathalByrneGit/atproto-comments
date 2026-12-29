@@ -24,3 +24,18 @@ Neither sample yielded a confirmed Bluesky thread. A separate check scanned up t
 - We checked the [Standard.site repository](https://tangled.org/standard.site/lexicons) and [DNS-designated schema publishers](https://atproto.com/guides/publishing-lexicons). None of the eight Standard.site or 39 Pckt schema names contained “comment”. We found no confirmed shared comment specification or public timetable. An unpublished proposal could still exist.
 
 Next, test a read-only adapter against fixtures for missing parents, changed CIDs, missing subjects, duplicate roots and blocked authors. Keep source-specific moderation and the blog's own rules. No cross-app posts were made and no external discussions have been imported into the blog.
+
+## Reply discovery follow-up
+
+Run `node research/interop/records.test.mjs` offline to check the record reader. Run `node research/interop/replies.mjs` for live reads under the same network limits as the document probe. Add `--articles` to prioritise direct Standard.site subjects, filling spare slots with other replies. Each run takes up to two replies per repository from the first three repositories and checks the first page of parent backlinks. The samples can overlap.
+
+| Run | Backlink source | Checked | Exact URI matches | Matches lacking a subject | Readable document via parent or root |
+|---|---|---:|---:|---:|---:|
+| Default | blog.pckt.mini.post:reply.parent.uri | 4 | 4 | 4 | 0 |
+| Default | pub.leaflet.comment:reply.parent | 4 | 4 | 0 | 2 |
+| Article priority | blog.pckt.mini.post:reply.parent.uri | 4 | 4 | 2 | 1 |
+| Article priority | pub.leaflet.comment:reply.parent | 4 | 4 | 0 | 2 |
+
+The default Leaflet run had three errors before we separated the counters. In the article-priority run, two Leaflet reference checks failed before the index lookup. Each source also had one failure checking a root or document after a match. The counts include only completed index checks. A backlink match alone is insufficient to display a reply.
+
+For Pckt we compared the parent and root CIDs against current records. For Leaflet we looked up the immediate parent by URI. The final column counts readable Standard.site documents referenced by those roots or parents. We did not walk every intermediate ancestor or prove that any subjectless Pckt reply belongs to an article. A reader should bound that traversal, reject cycles and conflicting document references, and apply moderation at each step.
