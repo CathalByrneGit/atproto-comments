@@ -4,6 +4,19 @@ Add an **AT Protocol discussion to any page you can build as HTML**. Readers kee
 
 The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. The optional [browser widget](examples/browser/README.md) checks for new comments on page load and supports sign-in and replies from a static HTTPS site.
 
+## Project status · 29 December 2026
+
+**Native comments are live on [Noot-Noot](https://cathalbyrnegit.github.io/).** Readers can post and reply using a supported AT Protocol account. No separate social post is required. The blog accepts validated comments immediately and applies the owner's block and hide lists. No external threads are linked to its posts.
+
+| Area | Tested | Limits |
+| --- | --- | --- |
+| [Native widget](examples/browser/README.md) | Live Eurosky sign-in, publish, inline replies, anonymous discovery and sign-out | Create-only trial collection. Browser support depends on configured providers and CORS. |
+| [External discussions](src/interop/README.md) | Public Leaflet comments and Pckt replies. One Bluesky announcement matched its own link. | Build-time reads only. Live Bluesky reply rendering remains unconfirmed. |
+| [Standard.site pilot](examples/standard/README.md) | Local publication, document, verification files and a simulated Leaflet thread | No public publication, document or cross-app write from the pilot. |
+| [Package installation](#optional-outside-discussions) | A tarball installed in a separate Node project with simulated comments | Private package. Public network reads still invoke Python 3. |
+
+See the [evidence and remaining work](research/README.md) for what each trial established.
+
 ## Try it in a minute
 
 With Node.js 24 and npm, run these commands from a checkout.
@@ -86,7 +99,7 @@ The example URL and collection are placeholders. An empty discussion is expected
 
 Choose a collection name under your own authority for a new project. The reader accepts collections with the same record shape. The OAuth examples use the trial collection `io.github.cathalbyrnegit.commentTest`. Changing the reader setting alone does not configure a writer. Keep the writer's schema, OAuth metadata and create-only permission in sync.
 
-## Moderation and reliability
+## Native moderation and reliability
 
 Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It opens a private queue of synthetic comments via a one-use local link. Run `npm run moderate` for your own default state directory. Choose open, first-time approval, manual approval or closed. You can hide comments and conversations, block authors and undo decisions. Rebuild to apply changes to static pages. These controls affect your site only.
 
@@ -95,17 +108,6 @@ Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It 
 - **State.** Keep the private state directory between builds and outside your published tree. The default is `.reader/cache/`. Each URL and collection gets a separate ledger. The builder revisits known records even during index outages. It cannot discover new authors while the index is unavailable.
 - **Freshness.** Failed reads may show marked cached comments for up to seven days since verification. A rebuild applies confirmed deletions and expiry. Published HTML stays unchanged between builds. Discovery scans at most four pages of 100 links and selects up to 200 new records, taking turns across authors. The build also revisits the private ledger within a 60-second network budget per discussion.
 - **Privacy.** Visitors see verified handles or “Unverified account”. Record references in HTML and JSON can contain public identifiers. Never publish your private ledger, moderation files or entire working directory.
-
-## What's been tested?
-
-| Feature | Evidence |
-| --- | --- |
-| Public write and anonymous read | One authorized Eurosky record matched its receipt and appeared at the 10, 60 and 300 second checks. |
-| HTTPS sign-in | The GitHub Pages test passed live refusal, authorization, exact scope checks, reload and sign-out. |
-| Cross-provider replies and failures | Simulated records and Chrome tests cover replies, changed parents, expiry, blocked accounts and outages. |
-| Site integration | Plain HTML example and a local R/litedown replica, including 375px layouts and JavaScript-free reading. |
-
-The browser widget needs only static files at runtime. Live anonymous discovery and local Eurosky sign-in were verified. One Eurosky account posted a comment and a reply on the production HTTPS site. The new retry logic and cross-provider flows have been exercised with simulated services. The server-assisted preview remains available separately.
 
 ## Explore the repository
 

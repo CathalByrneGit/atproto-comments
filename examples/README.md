@@ -2,6 +2,12 @@
 
 Run commands from the repository root. Start with `npm ci`. The [offline example](basic/) needs only Node 24. Run `npm run demo` to generate a complete sample article with a nested reply. The projects below cover separate parts of the live workflow.
 
+## Choose a discussion source
+
+- Use the [browser widget](browser/README.md) for native sign-in, comments, replies and refresh on page load.
+- Use the [read-only adapter](litedown/README.md#optional-read-only-external-discussions) to include an existing linked discussion when building the site.
+- Try the [Standard.site preview](standard/README.md) for an offline publication and article example. It uses synthetic identities and never writes to the network.
+
 ## Read the existing public comment
 
 With Node 24, Python 3 and the locked dependencies installed, run `npm run reader` from the repository root. Open `.reader/public/index.html` directly in a browser. No sign-in or new write is needed. The static page makes no network requests. Rebuild to refresh it.
@@ -19,7 +25,7 @@ Follow the [R helper and sample site guide](litedown/README.md) for a standalone
 
 ## Try live browser discovery
 
-The [browser-only experiment](browser/README.md) fetches public records on page load and uses a static file host. It is separate from the server-assisted preview below.
+The [browser widget](browser/README.md) fetches public records on page load and uses a static file host. It is separate from the server-assisted preview below.
 
 ## Preview in the blog theme
 

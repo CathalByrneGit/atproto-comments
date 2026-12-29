@@ -47,4 +47,4 @@ The optional theme file maps each external script source to a two-element array 
 
 `npm run test:browser` runs synthetic HTTPS tests in Chromium. `npm run test:browser:live` requires the existing blog replica and its authorized public trial record. It rejects every request except GET. Set `CHROMIUM` to the browser executable if needed.
 
-`npm run browser:build` creates a separate ignored HTTPS candidate with a client metadata document and a canonical redirect URI per post. The local preview uses loopback OAuth instead. The production variant still needs an end-to-end sign-in test on the intended HTTPS origin.
+`npm run browser:build` creates a separate ignored HTTPS candidate with a client metadata document and a canonical redirect URI per post. The local preview uses loopback OAuth instead. The production blog completed Eurosky sign-in, a public comment and a reply. New hosts should verify their own metadata, redirects and sign-in before enabling writes. The widget only refreshes native comments. External threads are read-only build output.
