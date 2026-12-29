@@ -1,20 +1,19 @@
-import {createHash} from 'node:crypto'
-import {moderation,readText,savePrivate} from './moderation.mjs'
-import {join} from 'node:path'
+import {discussionState} from './state.mjs'
+import {moderation,savePrivate} from './moderation.mjs'
 import {canonicalSubject} from './subject.mjs'
 import {build} from './reader.mjs'
-import {collection as trialCollection} from './render.mjs'
+import {makeRenderer,collection as trialCollection} from './render.mjs'
 
 export {canonicalSubject,trialCollection}
 
 // State stays outside the publishing directory. Keep one ledger per URL and NSID.
-export function buildComments({subject,collection=trialCollection,stateDir='.reader/cache',blocked=[],hidden=[],read:transport,now}){
+export function buildComments({subject,collection=trialCollection,stateDir='.reader/cache',blocked=[],hidden=[],read:transport,now,receipt}){
   subject=canonicalSubject(subject)
-  const key=createHash('sha256').update(JSON.stringify([collection,subject])).digest('hex')
-  const state=join(stateDir,key+'.json')
+  const {name,previous}=discussionState(stateDir,subject,collection)
+  if(receipt&&makeRenderer(collection).identity(receipt))previous.ledger=[receipt,...(previous.ledger??[])]
   const rules=moderation(stateDir,{blocked,hidden})
-  const result=build({subject,collection,read:transport,now,previous:JSON.parse(readText(state,'{}')),...rules})
-  savePrivate(stateDir,key+'.json',{...result.snapshot,ledger:result.ledger,review:result.review})
+  const result=build({subject,collection,read:transport,now,previous,...rules})
+  savePrivate(stateDir,name,{...result.snapshot,ledger:result.ledger,review:result.review})
   return {html:result.fragment,snapshot:result.snapshot}
 }
 

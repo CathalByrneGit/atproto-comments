@@ -1,0 +1,11 @@
+site:
+  pattern: "[.]Rmd$"
+output:
+  html:
+    meta:
+      css:
+        0: ["-@site", "-@pages"]
+      include_before: "Field Notes"
+      include_after: "Field Notes"
+    options:
+      embed_resources: false

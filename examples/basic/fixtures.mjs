@@ -15,9 +15,11 @@ const rows=people.map((name,i)=>{
 })
 rows[1].value.parent={uri:rows[0].uri,cid:rows[0].cid}
 
-export function fixtureRead(host,path,params){
+export const fixtureRead=(host,path,params)=>fixtureFor(subject,host,path,params)
+
+export function fixtureFor(target,host,path,params){
   if(path.endsWith('getBacklinks')){
-    if(params.subject!==subject||params.source!==collection+':subject')throw Error('Incorrect example query')
+    if(params.subject!==target||params.source!==collection+':subject')throw Error('Incorrect example query')
     return [200,{records:rows.map(({did,rkey,collection})=>({did,rkey,collection}))}]
   }
   if(host==='plc.directory'){
@@ -27,6 +29,9 @@ export function fixtureRead(host,path,params){
     ]}]
   }
   if(path==='/resolve-handle')return [200,{did:rows.find(row=>row.handle===host).did}]
-  if(path.endsWith('getRecord'))return [200,rows.find(r=>r.did===params.repo&&r.rkey===params.rkey)]
+  if(path.endsWith('getRecord')){
+    const row=rows.find(r=>r.did===params.repo&&r.rkey===params.rkey)
+    return [200,{...row,value:{...row.value,subject:target}}]
+  }
   throw Error('Unexpected public read')
 }

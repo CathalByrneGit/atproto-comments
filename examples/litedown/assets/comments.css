@@ -1,0 +1,21 @@
+#discussion header { padding: 0; }
+#discussion { margin: 3rem 1rem 2rem; border-top: 2px solid var(--teal, #24655e); overflow-wrap: anywhere; }
+#discussion h2 { font-size: 1.5rem; margin: 1.25rem 0; }
+#discussion article { margin: 0; padding: 1rem 0; border-top: 1px solid var(--border, #8886); }
+#discussion bdi, #discussion small { font: 500 .9rem/1.5 Jost, sans-serif; color: var(--teal, #24655e); }
+#discussion header { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem 1rem; text-align:left; margin:0; }
+#discussion header bdi { font-size:1.08rem; font-weight:700; }
+#discussion time, #discussion details, #discussion .note { font: .9rem/1.5 Jost,sans-serif; }
+#discussion summary { cursor:pointer; color:var(--teal, #24655e); }
+#discussion article.reply { border-left:2px solid var(--border, #8886) !important; padding-left:.75rem; margin-left:min(3vw,1.5rem); }
+#discussion article.depth-2 { margin-left:min(6vw,3rem); }
+#discussion article.depth-3 { margin-left:min(9vw,4.5rem); }
+#discussion button.reply-action { padding:.1rem 0; font-size:.95rem; border:0; background:transparent; text-decoration:underline; text-underline-offset:.2rem; }
+#discussion .composer { margin:1.4rem 0; border-top:1px solid var(--border, #8886); padding-top:1rem; }
+#discussion button, #discussion input, #discussion textarea { box-sizing:border-box; max-width:100%; font:1rem/1.4 Jost,sans-serif; padding:.55rem .85rem; border:1px solid var(--teal, #24655e); border-radius:.25rem; background:var(--bg, transparent); color:var(--text); margin:.35rem .4rem .35rem 0; }
+#discussion textarea { display:block; width:100%; resize:vertical; }
+#discussion button { cursor:pointer; color:var(--teal, #24655e); }
+#discussion button.primary { color:white; background:var(--teal, #24655e); }
+#discussion button:disabled { opacity:.6; cursor:default; }
+#discussion [hidden] { display:none !important; }
+#discussion p { white-space: pre-wrap; text-align: start; margin: .6rem 0; }

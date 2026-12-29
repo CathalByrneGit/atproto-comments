@@ -75,7 +75,13 @@ with tempfile.TemporaryDirectory(dir=cache) as tmp:
     for page in site.rglob('*.html'):
         if '2999-01-01-preview-hold' in page.read_text():
             raise ValueError('Unreleased post in preview')
-    run('node', 'examples/litedown/integrate.mjs', site)
+    # Keep blog-specific typography separate from the reusable stylesheet.
+    with (site / 'assets/style.css').open('a') as style:
+        style.write('\n@media (max-width: 480px) { main { overflow-wrap: anywhere; } }\n')
+    run('Rscript', '--vanilla', '-e',
+        'source("examples/litedown/comments.R"); '
+        'add_comments("https://cathalbyrnegit.github.io/", output=commandArgs(TRUE)[1], '
+        'state=".reader", mode="replica")', site)
     target = cache / 'site'
     if target.exists():
         target.rename(work / 'previous')

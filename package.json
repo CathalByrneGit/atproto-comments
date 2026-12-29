@@ -5,6 +5,8 @@
     "demo": "node examples/basic/demo.mjs",
     "comments": "node src/cli.mjs",
     "reader": "node examples/reader.mjs",
+    "litedown": "Rscript --vanilla examples/litedown/build.R",
+    "test:litedown": "npm run litedown && npm run build:preview && node tests/litedown.mjs",
     "replica": "python3 examples/litedown/replica.py",
     "preview": "npm run build:preview && node examples/litedown/preview.mjs",
     "build:preview": "esbuild examples/litedown/interactive.js --bundle --outfile=.reader/interactive.js",

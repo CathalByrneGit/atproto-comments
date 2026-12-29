@@ -13,6 +13,10 @@ The builder sends the test URL in `examples/oauth/subject.json` to Constellation
 - Only `.reader/public/` contains reader output. It includes a versioned JSON snapshot alongside the HTML. Both contain public account identifiers and text. The entire `.reader/` directory is ignored by Git.
 - A failed read can retain a visibly cached comment for up to seven days since verification. Expiry is evaluated at build time. Confirmed deletions and invalid or moved comments disappear on rebuild. Previously generated files cannot update themselves.
 
+## Start a litedown integration
+
+Follow the [R helper and sample site guide](litedown/README.md) for a standalone example. The replica below exercises the helper on a specific blog checkout.
+
 ## Preview in the blog theme
 
 Run the reader first. Use a trusted blog revision because the R build executes code. The replica uses Python 3, Git, tar, R with the blog's package set, and litedown 1.0 or later. This machine used R 4.6.2 and litedown 1.1.2 in `.reader/R`. The theme loads jsDelivr assets and Google Fonts.
@@ -26,7 +30,7 @@ npm run replica
 CHROMIUM=/usr/bin/google-chrome npm run test:replica
 ```
 
-Open `.reader/site/posts/comment-test/index.html`. The builder prints the exact revision used. To use a different local checkout's committed HEAD, run `npm run replica -- /path/to/checkout`. This builds in a temporary directory, stages selected HTML, CSS and post images, and inserts discussions after litedown finishes rewriting assets. Only the local test post has a matching snapshot. The remaining posts show an empty local discussion. Rebuild after refreshing the reader or changing moderation files. Never publish this preview or serve the entire `.reader` directory.
+Open `.reader/site/posts/comment-test/index.html`. The builder prints the exact revision used. To use a different local checkout's committed HEAD, run `npm run replica -- /path/to/checkout`. This builds in a temporary directory, stages selected HTML, CSS and post images, and inserts discussions after litedown finishes rewriting assets. Each post uses its own saved snapshot when available. Posts without one show an empty discussion. Rebuild after refreshing the reader or changing moderation files. Never publish this preview or serve the entire `.reader` directory.
 
 ## Try the interactive replica
 

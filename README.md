@@ -17,6 +17,10 @@ Open the file URL printed by the command. The [example](examples/basic/demo.mjs)
 
 ![An article with two sample comments and a nested reply](examples/basic/preview.png)
 
+## Using R and litedown?
+
+Run `npm run litedown` with R and litedown installed to build a two-page site with a sample conversation. The [litedown guide](examples/litedown/README.md) shows how to add `add_comments()` to an existing build, review comments, preview replies locally and stage public HTML for GitHub Pages.
+
 ## Add it to your site
 
 For public reads, install Python 3 as `python3` alongside Node.js. The Python helper uses only the standard library. Run the reader at build time for each **published** article.
