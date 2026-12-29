@@ -10,7 +10,7 @@
 | 4 · [Publication pilot](../examples/standard/README.md) | A local preview used a released article with synthetic identities and a threaded fixture. | A public pilot requires approval, real bindings and confirmation that another app indexes the records. |
 | 5 · [Portability](../tests/package.mjs) | Installed a local npm tarball in a temporary project and tested public entry points with fixtures. | The Python HTTPS helper remains in use. Any Node replacement must preserve address checks, TLS verification, redirect rejection, timeouts and byte limits. |
 
-The browser widget refreshes the native URL thread. External discussions need explicit publisher bindings and refresh during builds. The blog has no such bindings. Earlier notes below describe experiments at the time they ran.
+The live-only installer leaves the native URL thread empty until the browser fetches it. Older tests describing prebuilt HTML cover the separate export path. External discussions need explicit publisher bindings and refresh during builds. The blog has no such bindings. Earlier notes below describe experiments at the time they ran.
 
 ## Production and Phase 1 evidence
 

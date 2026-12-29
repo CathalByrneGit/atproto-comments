@@ -1,5 +1,9 @@
 # AT Protocol comments for litedown
 
+For **live-only comments**, run the [browser installer](../browser/README.md#installation-command) after staging the released HTML. Skip the export helper below.
+
+## Optional static export
+
 Build a discussion beneath each released article with one R function. The rendered HTML contains the comment text, verified handles when available, times and nested replies. Reading the discussion works with JavaScript disabled. The optional local server adds sign-in, writing, refresh and reporting.
 
 ## Try Field Notes

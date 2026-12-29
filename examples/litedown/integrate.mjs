@@ -20,10 +20,13 @@ export function inject(html,subject,snapshot,blocked,hidden,now=Date.now(),rules
   }
   const articles=render([...rows.values()],subject,blocked,hidden,now)
   const notice=matched&&snapshot.incomplete?'<p>Some comments may be missing.</p>':''
+  const content=rules.browser
+    ? rules.policy==='open'?'<noscript>Enable JavaScript to read and post comments.</noscript>':'<p>Comments are closed.</p>'
+    : notice+(articles||'<p>No comments yet.</p>')
   const block=`${start}
 <section id="discussion" aria-labelledby="discussion-title" data-subject="${subject}" data-policy="${rules.policy??'open'}">
 <h2 id="discussion-title">Comments</h2>
-<div id="comment-list">${notice}${articles||'<p>No comments yet.</p>'}</div>
+<div id="comment-list">${content}</div>
 </section>
 ${end}`
   if(html.includes(start)||html.includes(end)){
@@ -48,7 +51,7 @@ export function siteBase(site){
 
 export async function integrate({site,posts,output,state,mode,moderation:initial,collection},transport){
   siteBase(site)
-  if(!slug.test(posts)||!['live','demo','replica'].includes(mode))throw Error('Invalid posts directory or mode')
+  if(!slug.test(posts)||!['live','demo','replica','browser'].includes(mode))throw Error('Invalid posts directory or mode')
   const root=realpathSync(output)
   mkdirSync(state,{recursive:true,mode:0o700})
   const rel=relative(root,realpathSync(state))
@@ -85,18 +88,19 @@ export async function integrate({site,posts,output,state,mode,moderation:initial
     const subject=canonicalSubject(site+posts+'/'+entry.name+'/')
     const original=read(path)
     if(!original.includes('</head>'))throw Error('Missing page head')
-    const html=original.replace(/<style id="atproto-style">[\s\S]*?<\/style>\n?/g,'')
+    const page=mode==='browser'?original.replace(/<!-- external:start -->[\s\S]*?<!-- external:end -->/g,''):original
+    const html=page.replace(/<style id="atproto-style">[\s\S]*?<\/style>\n?/g,'')
       .replace('</head>',()=>'<style id="atproto-style">'+style+'</style>\n</head>')
     let snapshot
     if(mode==='replica'){
       const folder=subject===post.subject?state:join(state,'posts',encodeURIComponent(subject))
       const file=join(folder,'public/comments.json')
       if(existsSync(file))snapshot=JSON.parse(read(file))
-    }else{
+    }else if(mode!=='browser'){
       snapshot=buildComments({subject,collection,stateDir:state,read:transport}).snapshot
       if(snapshot.incomplete)console.warn('Incomplete discovery for '+subject)
     }
-    writeFileSync(path,inject(html,subject,snapshot,rules.blocked,rules.hidden,Date.now(),{...rules,collection}))
+    writeFileSync(path,inject(html,subject,snapshot,rules.blocked,rules.hidden,Date.now(),{...rules,collection,browser:mode==='browser'}))
     pages.push(subject)
   }
   if(!pages.length)throw Error('No staged post pages found')

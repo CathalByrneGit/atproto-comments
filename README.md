@@ -1,12 +1,28 @@
-# atproto-comments
+# Live AT Protocol comments for static sites
 
-Add an **AT Protocol discussion to any page you can build as HTML**. Readers keep comments in their own accounts. Your site decides which comments to display. The article URL connects the discussion, so you don't need a corresponding Bluesky post.
+**Readers can post a comment and see it without waiting for a site rebuild.** The browser discovers comments on page load, on request and after publishing. Each author keeps their records on their AT Protocol account. Your site needs no comment server, database or scheduled comment import.
 
-The build produces plain HTML. Visitors can read it with JavaScript disabled, without signing in or contacting an index. The optional [browser widget](examples/browser/README.md) checks for new comments on page load and supports sign-in and replies from a static HTTPS site.
+The live installer ships an empty discussion area, browser scripts, moderation policy and OAuth metadata. It never fetches comments during the build. Reading and posting comments requires JavaScript. The article remains readable without it. Updates are request-based, so readers can click **Check for new comments** to refresh an open tab.
+
+## Install the live widget
+
+Use Node.js 24 and a clean, staged HTTPS site. Put released article pages under `posts/<slug>/index.html`. Run these commands from this checkout.
+
+```sh
+npm ci
+node examples/browser/install.mjs /path/to/_site /path/to/private-state https://example.org /path/to/theme-scripts.json
+```
+
+Deploy the generated site at the same origin. Keep the private state outside the public directory. The [browser setup guide](examples/browser/README.md) covers trusted theme scripts, sign-in permissions and reporting. Review the script allowlist before deploying. Omitting the theme file strips other scripts. No Python or R is required by this installer.
+
+- **Read without signing in.** The browser asks Microcosm for links to the article URL and checks public records on supported account servers. New comments can take time to reach the index. Network outages can leave a discussion incomplete.
+- **Sign in to write.** Readers grant create-only permission for the trial collection. Replies reference the exact parent version. The browser verifies the published record before displaying it.
+- **Moderate locally.** Under the open policy, use `hidden` record URIs and `blocked` account DIDs in private `moderation.json`. Redeploy to apply changes. The public fingerprints can be tested against known identifiers. Other policies disable the live widget.
+- **Explain the requests.** A visit shares the URL with the index and the visitor's IP with services contacted. Provide a reporting contact at `/privacy.html`. The [live blog](https://cathalbyrnegit.github.io/) uses Eurosky and Bluesky-hosted accounts. Other providers need explicit configuration and compatible browser access.
 
 ## Project status · 29 December 2026
 
-**Native comments are live on [Noot-Noot](https://cathalbyrnegit.github.io/).** Readers can post and reply using a supported AT Protocol account. No separate social post is required. The blog accepts validated comments immediately and applies the owner's block and hide lists. No external threads are linked to its posts.
+**Native comments are live on [Noot-Noot](https://cathalbyrnegit.github.io/).** Readers can post and reply using a supported AT Protocol account. No separate social post is required. The blog accepts validated comments immediately and applies the owner's block and hide lists. The live widget displays native URL threads. The experimental external readers are separate.
 
 | Area | Tested | Limits |
 | --- | --- | --- |
@@ -17,7 +33,11 @@ The build produces plain HTML. Visitors can read it with JavaScript disabled, wi
 
 See the [evidence and remaining work](research/README.md) for what each trial established.
 
-## Try it in a minute
+## Optional tools for static exports and experiments
+
+The remaining examples generate saved output separately. Skip them for a live-only site.
+
+### Offline sample
 
 With Node.js 24 and npm, run these commands from a checkout.
 
@@ -30,11 +50,11 @@ Open the file URL printed by the command. The [example](examples/basic/demo.mjs)
 
 ![An article with two sample comments and a nested reply](examples/basic/preview.png)
 
-## Using R and litedown?
+### R and litedown exports
 
 Run `npm run litedown` with R and litedown installed to build a two-page site with a sample conversation. The [litedown guide](examples/litedown/README.md) shows how to add `add_comments()` to an existing build, review comments, preview replies locally and stage public HTML for GitHub Pages.
 
-## Add it to your site
+### Export a thread at build time
 
 For public reads, install Python 3 as `python3` alongside Node.js. The Python helper uses only the standard library. Run the reader at build time for each **published** article.
 
@@ -99,7 +119,7 @@ The example URL and collection are placeholders. An empty discussion is expected
 
 Choose a collection name under your own authority for a new project. The reader accepts collections with the same record shape. The OAuth examples use the trial collection `io.github.cathalbyrnegit.commentTest`. Changing the reader setting alone does not configure a writer. Keep the writer's schema, OAuth metadata and create-only permission in sync.
 
-## Native moderation and reliability
+### Static export moderation and reliability
 
 Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It opens a private queue of synthetic comments via a one-use local link. Run `npm run moderate` for your own default state directory. Choose open, first-time approval, manual approval or closed. You can hide comments and conversations, block authors and undo decisions. Rebuild to apply changes to static pages. These controls affect your site only.
 

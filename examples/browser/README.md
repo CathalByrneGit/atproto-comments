@@ -1,6 +1,10 @@
 # Live comments on a static site
 
-The widget adds direct browser reads and create-only OAuth to the prebuilt litedown blog. The preview commands work on an isolated copy. The preview server accepts GET requests for files only. No application server handles a comment or a login.
+The widget fetches public comments from the browser and supports create-only OAuth. No comment text or author list is embedded in the site build. The preview commands work on an isolated copy. The preview server accepts GET requests for files only. No application server handles a comment or a login.
+
+## Live installation
+
+Jump to the [installation command](#installation-command) for a clean site. A private state directory can start empty. The default policy is open. A non-open policy leaves comments disabled and includes no cached comments. The installer requires a dedicated HTTPS origin, a head element and a footer or closing body tag. Only deploy the staged output. Never deploy the private state directory.
 
 ## Try it locally
 
@@ -19,8 +23,8 @@ Open the printed loopback address. The local test article starts with zero saved
 - Each JavaScript-enabled visit checks the same-origin policy file and asks Microcosm about the canonical post URL. A button repeats the check. The browser also checks known and just-created records directly, including before the index catches up. This is not a continuous subscription.
 - Readers contact the index, identity services and author servers directly. Those services learn the visitor's IP address. The public requests omit cookies and referrers. The handle resolver is Bluesky's public API. The default allowlist includes plc.directory, Eurosky and Bluesky's hosted PDSs. Other hosts require explicit configuration and browser-compatible CORS. An unknown author cannot direct the browser to arbitrary hosts.
 - The reader bounds the number of records, response sizes, concurrency and time. It checks the DID document, handle mapping, URI, CID format, collection, exact subject, reply references and content constraints. This is server-based verification, not a repository signature proof.
-- New comments and replies render after a direct public read. If verification fails the UI reports that status. The static HTML remains readable without JavaScript. Partial failures can omit unsupported authors. Confirmed deletions and hidden parents remove the matching branch.
-- The public policy file contains SHA-256 fingerprints of exclusions. These are checkable against known identifiers. Treat them as public. Rebuild static HTML with the same current moderation state before creating a preview. No approval queue or private report endpoint runs on Pages. The reporting link directs readers to the contact information.
+- New comments and replies render after a direct public read. If verification fails the UI reports that status. The article works without JavaScript. The comments require it. Partial failures can omit unsupported authors. Confirmed deletions and hidden parents remove the matching branch.
+- The public policy file contains SHA-256 fingerprints of exclusions. These are checkable against known identifiers. Treat them as public. Run the installer again after changing moderation decisions. No approval queue or private report endpoint runs on Pages. The reporting link directs readers to the contact information.
 - The browser retains session keys and tokens via the OAuth SDK. Per-tab storage contains draft text, reply references and recent record URIs. Sign out before leaving a shared device.
 
 ## Reading and replying
@@ -33,13 +37,15 @@ The reader scans at most four index pages and schedules up to 200 candidates in 
 
 ## Add the widget during a Pages build
 
-Install the locked dependencies including dev dependencies. First render the static discussion with the R helper. Then run the following command using absolute paths and the same private state. Only deploy the resulting staged site.
+### Installation command
+
+Install the locked dependencies including dev dependencies. Start with released pages at `posts/<slug>/index.html`. The installer creates the empty comment area and stylesheet on each post. Skip the R comment helper and external reader. Then run the following command using absolute paths and the same private state. Only deploy the resulting staged site.
 
 ```sh
 node examples/browser/install.mjs /path/to/_site /path/to/private-state https://example.org /path/to/theme-scripts.json
 ```
 
-This targets a dedicated root HTTPS site with the trial collection. Each canonical article URL becomes an OAuth redirect. The installer writes the widget, metadata and public policy, then includes the widget only on Open discussions. Start from a clean staging tree for each deployment. Keep generated artifacts and state separate. Include a privacy and reporting contact page at `/privacy.html`. Review the disclosure of live requests, public exclusion fingerprints, saved HTML and browser storage before enabling it.
+This targets a dedicated root HTTPS site with the trial collection. Each canonical article URL becomes an OAuth redirect. The installer writes the widget, metadata and public policy, then includes the widget only on Open discussions. Start from a clean staging tree for each deployment. Keep generated artifacts and state separate. Include a privacy and reporting contact page at `/privacy.html`. Review the disclosure of live requests, public exclusion fingerprints and browser storage before enabling it.
 
 The optional theme file maps each external script source to a two-element array containing a pinned HTTPS URL and its SHA-384 subresource integrity value. With that file present, unknown scripts fail the build and trusted generator inline scripts get CSP hashes. Only build trusted source documents. Omitting the file strips theme scripts for the isolated preview. All pages and other projects sharing the OAuth origin must be trusted.
 

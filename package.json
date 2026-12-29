@@ -21,7 +21,7 @@
     "moderate:demo": "node dashboard/server.mjs --demo",
     "browser:preview": "node examples/browser/preview.mjs",
     "browser:build": "node examples/browser/build.mjs",
-    "test:browser": "node tests/widget-build.mjs && node tests/interactive-test.mjs --browser",
+    "test:browser": "node tests/live-only.mjs && node tests/widget-build.mjs && node tests/interactive-test.mjs --browser",
     "test:browser:live": "node tests/browser-live.mjs",
     "test:package": "node tests/package.mjs"
   },

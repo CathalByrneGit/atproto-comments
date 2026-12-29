@@ -170,7 +170,11 @@ async function refresh(){
     }
     $('updates').textContent=closed?'This discussion is closed.':receipt&&!found?'Published to your account. Awaiting verification or moderation.':
       incomplete?'Some sources were unavailable. Results may be incomplete.':'Comments are up to date.'
-  }catch{$('updates').textContent='Could not refresh. The previous discussion is still shown.'}
+  }catch{
+    $('updates').textContent=$('comment-list').querySelector('article')
+      ?'Could not refresh. The previous discussion is still shown.'
+      :'Could not load comments. Use Check for new comments to retry.'
+  }
   finally{$('check').disabled=false}
 }
 $('check').onclick=refresh
