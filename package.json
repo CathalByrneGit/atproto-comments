@@ -14,7 +14,7 @@
     "check:staging": "node examples/staging/check-staging.mjs",
     "test:replica": "node tests/replica-test.mjs",
     "test:https": "node tests/https-test.mjs",
-    "test": "npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/discovery.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs && node tests/moderation.mjs && npm run test:browser",
+    "test": "node tests/standard.mjs && node research/interop/records.test.mjs && node research/interop/discussion.test.mjs && node tests/external.mjs && npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/discovery.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs && node tests/moderation.mjs && npm run test:browser",
     "build": "esbuild examples/oauth/app.js --bundle --outfile=examples/oauth/bundle.js",
     "start": "npm run build && python3 examples/oauth/start.py",
     "moderate": "node dashboard/server.mjs",
@@ -22,7 +22,8 @@
     "browser:preview": "node examples/browser/preview.mjs",
     "browser:build": "node examples/browser/build.mjs",
     "test:browser": "node tests/widget-build.mjs && node tests/interactive-test.mjs --browser",
-    "test:browser:live": "node tests/browser-live.mjs"
+    "test:browser:live": "node tests/browser-live.mjs",
+    "test:package": "node tests/package.mjs"
   },
   "type": "commonjs",
   "dependencies": {
@@ -31,7 +32,10 @@
   },
   "private": true,
   "description": "Build static AT Protocol comment threads for canonical HTTPS URLs",
-  "exports": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./interop": "./src/interop/public.mjs"
+  },
   "files": [
     "src"
   ],

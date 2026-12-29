@@ -1,4 +1,4 @@
-AT Protocol comment spike • run outside the site
+AT Protocol comments • verification guide
 ================================================
 
 Use Node 24, npm, Chromium, Python 3 and curl 7.84+. From the repository root:
@@ -6,6 +6,26 @@ Use Node 24, npm, Chromium, Python 3 and curl 7.84+. From the repository root:
   npm ci
   npx playwright-core install chromium
   npm test
+  npm run test:package
+
+The package check installs a local tarball in a temporary project. npm may
+download dependencies. It uses simulated records and makes no live writes.
+
+Optional anonymous network probes (results depend on current public records):
+
+  node research/interop/probe.mjs
+  node research/interop/replies.mjs --articles
+  node research/interop/smoke.mjs
+  node research/interop/smoke.mjs --pckt
+  node research/interop/bluesky.mjs
+  node research/interop/bluesky.mjs --direct
+
+The direct test uses an announcement's own link. It does not prove that the
+link matches the Standard.site document. See research/interop/README.md for
+sampling limits. No probe needs login credentials.
+
+Earlier discovery experiments:
+
   python3 research/discover.py
   node research/probe.mjs
 

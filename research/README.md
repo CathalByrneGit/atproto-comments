@@ -1,12 +1,24 @@
 # Comments on Cathal’s static blog
 
+## Current evidence · 29 December 2026
+
+| Phase | Result | Remaining work |
+| --- | --- | --- |
+| 1 · Native comments | A real Eurosky account posted a comment and a reply. The deployed inline form opened and cancelled in signed-out Chrome. | Retry after uncertain writes and cross-provider replies have simulated coverage. |
+| 2 · [Discovery](interop/README.md) | Anonymous reads found Standard.site subjects and parent backlinks on Leaflet and Pckt. | Sampling cannot establish coverage or index latency. |
+| 3 · [Shared reader](../src/interop/README.md) | The reader returned one live Leaflet comment and nine Pckt rows, including seven replies. It isolates failed sources. | Verify a live Bluesky reply. Check moderation on more real threads. |
+| 4 · [Publication pilot](../examples/standard/README.md) | A local preview used a released article with synthetic identities and a threaded fixture. | A public pilot requires approval, real bindings and confirmation that another app indexes the records. |
+| 5 · [Portability](../tests/package.mjs) | Installed a local npm tarball in a temporary project and tested public entry points with fixtures. | The Python HTTPS helper remains in use. Any Node replacement must preserve address checks, TLS verification, redirect rejection, timeouts and byte limits. |
+
+The browser widget refreshes the native URL thread. External discussions need explicit publisher bindings and refresh during builds. The blog has no such bindings. Earlier notes below describe experiments at the time they ran.
+
 ## Production and Phase 1 evidence
 
 The blog runs on GitHub Pages with a scheduled R build and direct browser discovery. The original loopback and HTTPS sign-in experiments below predate that deployment. On 29 December 2026 an authorized Eurosky account posted a top-level comment and a reply through the deployed browser widget. Before the test there were no records on that post from the test account. Anonymous repository reads and discovery found both records. The reply referenced the exact parent URI and CID. A fresh signed-out Chrome session and an isolated litedown rebuild both displayed the thread. No account identifiers, credentials or test bodies are included here.
 
 The production write used the previously deployed code. The Phase 1 candidate read those same public records. Its key reuse, interrupted writes, missing records, conflicts and recovery after reload were tested with simulated services. The tests do not establish live retry behavior, cross-account posting or interoperability with other comment formats.
 
-The candidate splits out OAuth until needed. Compared with the deployed 255,645-byte bundle, the candidate loaded 45,236 bytes of anonymous JavaScript across two files. Gzip sizes measured independently with Node were 75,176 and 16,961 bytes. These figures exclude site assets, network responses and browser caching.
+Phase 1 deferred OAuth until needed. In the original comparison, the earlier bundle loaded 255,645 bytes and the candidate loaded 45,236 bytes of anonymous JavaScript across two files. Gzip sizes measured independently with Node were 75,176 and 16,961 bytes. These figures exclude site assets, network responses and browser caching.
 
 In a synthetic flood, 300 links from one account preceded a second author on the fourth index page. The second author received the second verification slot out of 200. This helps when one account dominates. A flood from many accounts, a slow index or links beyond four pages can still crowd out other commenters. Build-time ledger entries also get revisited within the existing time budget. No author timestamp is used as a discovery cursor.
 

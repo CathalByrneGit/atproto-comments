@@ -7,11 +7,18 @@ import socket
 import ssl
 import sys
 
-host, path, query = sys.argv[1:]
+research = sys.argv[1:2] == ['--research']
+host, path, query = sys.argv[2:] if research else sys.argv[1:]
 if len(host) > 253 or not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}', host):
     sys.exit(1)
 if not (
-    (host == 'constellation.microcosm.blue' and path == '/xrpc/blue.microcosm.links.getBacklinks')
+    (research and (
+        (host == 'dns.google' and path == '/resolve')
+        or (host == 'bsky.network' and path == '/xrpc/com.atproto.sync.listReposByCollection')
+        or (host == 'public.api.bsky.app' and path == '/xrpc/app.bsky.feed.getPostThread')
+        or path == '/xrpc/com.atproto.repo.listRecords'
+    ))
+    or (host == 'constellation.microcosm.blue' and path == '/xrpc/blue.microcosm.links.getBacklinks')
     or (host == 'plc.directory' and re.fullmatch('/did:plc:[a-z2-7]{24}', path))
     or path in ('/.well-known/did.json', '/.well-known/atproto-did',
                 '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server',
@@ -40,7 +47,7 @@ with socket.socket(family, kind, proto) as raw:
     conn.request('GET', path + ('?' + query if query else ''), headers={
         'User-Agent': 'atproto-comments (https://github.com/CathalByrneGit/atproto-comments)'})
     response = conn.getresponse()
-    limit = 262144 if host == 'constellation.microcosm.blue' else 65536
+    limit = 262144 if research or host == 'constellation.microcosm.blue' else 65536
     if response.status not in (200, 400, 404) or response.getheader('Content-Encoding', 'identity') != 'identity':
         sys.exit(1)
     data = response.read(limit + 1)
