@@ -39,3 +39,13 @@ Run `node research/interop/records.test.mjs` offline to check the record reader.
 The default Leaflet run had three errors before we separated the counters. In the article-priority run, two Leaflet reference checks failed before the index lookup. Each source also had one failure checking a root or document after a match. The counts include only completed index checks. A backlink match alone is insufficient to display a reply.
 
 For Pckt we compared the parent and root CIDs against current records. For Leaflet we looked up the immediate parent by URI. The final column counts readable Standard.site documents referenced by those roots or parents. We did not walk every intermediate ancestor or prove that any subjectless Pckt reply belongs to an article. A reader should bound that traversal, reject cycles and conflicting document references, and apply moderation at each step.
+
+## Offline discussion preview
+
+From the repository root, run `node research/interop/demo.mjs` and open `.reader/interop/index.html`. Run `node research/interop/discussion.test.mjs` for the offline tests. The demo reads the usual moderation files from `.reader/interop/` and uses fictional records. It makes no requests and has no publishing controls.
+
+The prototype takes the article URL, an optional publisher-verified document URI, an optional Bluesky announcement URI and CID, a public thread view, current records and a verified DID-to-handle map. The caller must supply a set of externally visible record versions (URI plus # plus CID) after checking source moderation. Without that set only native comments appear. Never populate it automatically from backlinks. The fixture supplies those decisions for illustration.
+
+The preview uses the existing site policy, blocked authors and hidden URIs across sources. It omits the announcement, labelled Bluesky posts, hidden replies and Leaflet subpage comments. Pckt parents and roots must match current versions. Leaflet parents bind by URI only. Missing or excluded parents suppress descendants. Threads retain their source, use the native text limits and stop at eight reply levels. Input limits are 600 repository rows and 200 Bluesky reply nodes. Only plain text is rendered.
+
+This is a renderer experiment. It does not retrieve live records, verify publication ownership, compute source visibility, sync deletions or feed the moderation dashboard. The public probes above are separate. A production adapter still needs those checks and a way to report incomplete discovery.
