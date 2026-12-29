@@ -76,7 +76,7 @@ Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It 
 - **Post identity.** The reader removes queries, fragments and a final `index.html`. Keep trailing slashes consistent. Only send public URLs to the index.
 - **Moderation.** Add one account DID per line to `blocklist.txt` or one record URI per line to `hidden.txt` in your state directory. You can also pass `blocked` and `hidden` arrays. A hidden or changed parent hides its reply branch. The reader supports eight reply levels.
 - **State.** Keep the private state directory between builds and outside your published tree. The default is `.reader/cache/`. Each URL and collection gets a separate ledger. The builder revisits known records even during index outages. It cannot discover new authors while the index is unavailable.
-- **Freshness.** Failed reads may show marked cached comments for up to seven days since verification. A rebuild applies confirmed deletions and expiry. Published HTML stays unchanged between builds. Discovery is limited to two pages of 100 candidates with a 60-second network budget per discussion.
+- **Freshness.** Failed reads may show marked cached comments for up to seven days since verification. A rebuild applies confirmed deletions and expiry. Published HTML stays unchanged between builds. Discovery scans at most four pages of 100 links and selects up to 200 new records, taking turns across authors. The build also revisits the private ledger within a 60-second network budget per discussion.
 - **Privacy.** Visitors see verified handles or “Unverified account”. Record references in HTML and JSON can contain public identifiers. Never publish your private ledger, moderation files or entire working directory.
 
 ## What's been tested?
@@ -88,7 +88,7 @@ Try the [owner dashboard](dashboard/README.md) with `npm run moderate:demo`. It 
 | Cross-provider replies and failures | Simulated records and Chrome tests cover replies, changed parents, expiry, blocked accounts and outages. |
 | Site integration | Plain HTML example and a local R/litedown replica, including 375px layouts and JavaScript-free reading. |
 
-The browser widget needs only static files at runtime. Live anonymous discovery and local Eurosky sign-in were verified. HTTPS posting and cross-provider replies have been tested with simulated accounts. The server-assisted preview remains available separately.
+The browser widget needs only static files at runtime. Live anonymous discovery and local Eurosky sign-in were verified. One Eurosky account posted a comment and a reply on the production HTTPS site. The new retry logic and cross-provider flows have been exercised with simulated services. The server-assisted preview remains available separately.
 
 ## Explore the repository
 

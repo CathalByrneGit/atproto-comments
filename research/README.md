@@ -1,10 +1,16 @@
 # Comments on Cathal’s static blog
 
-**Yes, with conditions.** GitHub Pages can serve the page, the sign-in callback and a prebuilt discussion. Readers’ personal data servers (PDSs) store comments. A public index finds them. No owner-operated server or Bluesky post is required. **Build the read path now. Hold public writing until one authorized account completes the full round trip on the intended HTTPS origin.**
+## Production and Phase 1 evidence
 
-The main trade-off is discovery. A static copy can preserve what the blog has seen. It cannot find a previously unknown author while its only index is down. Moderation controls what appears here, not what someone can publish elsewhere.
+The blog runs on GitHub Pages with a scheduled R build and direct browser discovery. The original loopback and HTTPS sign-in experiments below predate that deployment. On 29 December 2026 an authorized Eurosky account posted a top-level comment and a reply through the deployed browser widget. Before the test there were no records on that post from the test account. Anonymous repository reads and discovery found both records. The reply referenced the exact parent URI and CID. A fresh signed-out Chrome session and an isolated litedown rebuild both displayed the thread. No account identifiers, credentials or test bodies are included here.
 
-The prototype supports optional replies, a trailing slash and an optional “Check for new comments” button. No announcement post is needed. The namespace and the sample post are placeholders. The report uses com.example.blog.comment for illustration. The runnable demo now uses io.github.cathalbyrnegit.commentTest for the local Eurosky experiment. The prototype is separate from the site. The owner published one public trial record from the loopback demo. The live blog and deployment workflow were untouched.
+The production write used the previously deployed code. The Phase 1 candidate read those same public records. Its key reuse, interrupted writes, missing records, conflicts and recovery after reload were tested with simulated services. The tests do not establish live retry behavior, cross-account posting or interoperability with other comment formats.
+
+The candidate splits out OAuth until needed. Compared with the deployed 255,645-byte bundle, the candidate loaded 45,236 bytes of anonymous JavaScript across two files. Gzip sizes measured independently with Node were 75,176 and 16,961 bytes. These figures exclude site assets, network responses and browser caching.
+
+In a synthetic flood, 300 links from one account preceded a second author on the fourth index page. The second author received the second verification slot out of 200. This helps when one account dominates. A flood from many accounts, a slow index or links beyond four pages can still crowd out other commenters. Build-time ledger entries also get revisited within the existing time budget. No author timestamp is used as a discovery cursor.
+
+The native collection remains experimental. It attaches to a canonical HTTPS URL with a trailing slash. The older research examples use a placeholder collection.
 
 ## Owner moderation
 

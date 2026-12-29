@@ -1,3 +1,4 @@
+import {byAuthor,pageLimit} from './discovery.mjs'
 import {alias,validHandle,repository,didSource,httpsHost} from './handle.mjs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
@@ -72,10 +73,11 @@ export function build({subject,collection:nsid,read=publicRead,now=Date.now(),pr
   const ledger=new Set((previous.ledger??[]).filter(uri=>identity(uri)))
   const prior=new Map((previous.rows??[]).map(row=>[row.uri,row]))
   const rows=[]
+  const discovered=new Set(),cursors=new Set()
   let incomplete=false
   try{
     let cursor
-    for(let page=0;page<2;page++){
+    for(let page=0;page<pageLimit;page++){
       const params={subject,source:type+':subject',limit:100}
       if(cursor)params.cursor=cursor
       const result=get('constellation.microcosm.blue','/xrpc/blue.microcosm.links.getBacklinks',params)
@@ -84,17 +86,21 @@ export function build({subject,collection:nsid,read=publicRead,now=Date.now(),pr
         if(!item||![item.did,item.collection,item.rkey].every(x=>typeof x==='string'))continue
         const uri='at://'+item.did+'/'+item.collection+'/'+item.rkey
         const author=identity(uri)
-        if(author&&!blocked.has(author.did)&&!hidden.has(uri))ledger.add(uri)
+        if(author&&!blocked.has(author.did)&&!hidden.has(uri)&&!ledger.has(uri))discovered.add(uri)
       }
       cursor=result.cursor
       if(!cursor)break
-      if(typeof cursor!=='string'||cursor.length>2048)throw Error('Bad cursor')
+      if(typeof cursor!=='string'||cursor.length>2048||cursors.has(cursor))throw Error('Bad cursor')
+      cursors.add(cursor)
     }
     if(cursor)incomplete=true
   }catch{incomplete=true}
 
+  const selected=new Set(byAuthor(discovered))
+  if(selected.size<discovered.size)incomplete=true
+  for(const uri of discovered)if(selected.has(uri))ledger.add(uri)
   const servers=new Map(), handles=new Map()
-  for(const uri of ledger){
+  for(const uri of byAuthor(ledger,Infinity)){
     const {did,rkey}=identity(uri)
     if(blocked.has(did)||hidden.has(uri))continue
     let row
@@ -129,7 +135,10 @@ export function build({subject,collection:nsid,read=publicRead,now=Date.now(),pr
       rows.push({uri,handle:handles.get(did),cid:row.cid,value,verifiedAt:row.verifiedAt,stale:row.stale})
   }
 
-  const review=threads(rows,subject,blocked,hidden,now).map(({row})=>row)
+  // Keep the original display order independent of the verification schedule.
+  const verified=new Map(rows.map(row=>[row.uri,row]))
+  const ordered=Array.from(ledger,uri=>verified.get(uri)).filter(Boolean)
+  const review=threads(ordered,subject,blocked,hidden,now).map(({row})=>row)
   // Run threading again so no reply leaks through an unapproved parent.
   const visible=threads(review.filter(accepts),subject,blocked,hidden,now).map(({row})=>row)
   const body=render(visible,subject,blocked,hidden,now)

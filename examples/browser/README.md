@@ -23,6 +23,14 @@ Open the printed loopback address. The local test article starts with zero saved
 - The public policy file contains SHA-256 fingerprints of exclusions. These are checkable against known identifiers. Treat them as public. Rebuild static HTML with the same current moderation state before creating a preview. No approval queue or private report endpoint runs on Pages. The reporting link directs readers to the contact information.
 - The browser retains session keys and tokens via the OAuth SDK. Per-tab storage contains draft text, reply references and recent record URIs. Sign out before leaving a shared device.
 
+## Reading and replying
+
+Anonymous visits load the reader first. The OAuth module is requested when starting sign-in, processing a callback or restoring an account. Publish all generated JavaScript files together, including the hashed chunks. Selecting **Reply** moves one shared editor directly below that comment. Cancel returns it to the bottom. Drafts are stored per parent in the current tab.
+
+Before a write, the widget stores the exact submission and a client-generated record key in session storage. If the result is uncertain it checks that key on the account server, including after reload in the same tab. A matching record confirms publication. Only an explicit record-not-found response offers **Retry same submission**. That button rechecks the key before sending the same record again. A conflict or unavailable server keeps the retry disabled. Closing the tab or clearing browser data can remove this protection. Check your account manually before posting the same comment from another tab or device.
+
+The reader scans at most four index pages and schedules up to 200 candidates in rounds across account DIDs. Known records and a just-submitted URI participate in this limit. A large number of accounts, a slow provider or a comment outside the scanned pages can still cause omissions.
+
 ## Add the widget during a Pages build
 
 Install the locked dependencies including dev dependencies. First render the static discussion with the R helper. Then run the following command using absolute paths and the same private state. Only deploy the resulting staged site.

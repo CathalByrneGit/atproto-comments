@@ -14,7 +14,7 @@
     "check:staging": "node examples/staging/check-staging.mjs",
     "test:replica": "node tests/replica-test.mjs",
     "test:https": "node tests/https-test.mjs",
-    "test": "npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs && node tests/moderation.mjs",
+    "test": "npm run demo && node tests/demo.mjs && node tests/component.mjs && npm run build && node tests/test.mjs && node tests/reader-test.mjs && node tests/discovery.mjs && node tests/provider-test.mjs && npm run build:preview && node tests/interactive-test.mjs && node tests/moderation.mjs && npm run test:browser",
     "build": "esbuild examples/oauth/app.js --bundle --outfile=examples/oauth/bundle.js",
     "start": "npm run build && python3 examples/oauth/start.py",
     "moderate": "node dashboard/server.mjs",

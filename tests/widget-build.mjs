@@ -1,5 +1,5 @@
 import {makeWidget} from '../examples/browser/build.mjs'
-import {mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync} from 'node:fs'
+import {readdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
@@ -16,6 +16,12 @@ try{
   await assert.rejects(makeWidget({...options,theme:{}}),/Review theme script/)
   await makeWidget(options)
   const html=read()
+  const files=readdirSync(root).filter(name=>name.endsWith('.js'))
+  assert(files.some(name=>name.startsWith('comments-oauth-')))
+  const readerBytes=files.filter(name=>!name.startsWith('comments-oauth-'))
+    .reduce((n,name)=>n+readFileSync(join(root,name)).length,0)
+  assert(readerBytes<65000,'Unexpected anonymous JS size: '+readerBytes)
+  console.log('Anonymous JS bytes',readerBytes)
   assert(html.includes('integrity="sha384-')&&html.includes('window.test=1')&&html.includes('/comments.js'))
   await makeWidget(options)
   assert.equal(read(),html)

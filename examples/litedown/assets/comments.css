@@ -19,3 +19,13 @@
 #discussion button:disabled { opacity:.6; cursor:default; }
 #discussion [hidden] { display:none !important; }
 #discussion p { white-space: pre-wrap; text-align: start; margin: .6rem 0; }
+
+#discussion #comment-list > #compose-box {
+  margin: 0 0 1.25rem min(3vw, 1.5rem);
+  border-left: 2px solid var(--teal, #24655e);
+  padding-left: .85rem;
+}
+#discussion #target { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+#discussion #target span { font: 500 1rem/1.5 Jost, sans-serif; color: var(--teal, #24655e); }
+#discussion #cancel { font-size: .9rem; padding: .25rem .55rem; }
+#discussion #saved-text { overflow-wrap: anywhere; }

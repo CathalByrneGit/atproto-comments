@@ -45,6 +45,7 @@ export async function makeWidget({root,state,origin,providers=['eurosky.social',
     const source=readFileSync(path,'utf8')
       .replace(/<!-- widget-policy -->[\s\S]*?<!-- widget-policy-end -->/g,'')
       .replaceAll('<script defer src="/comments.js"></script>','')
+      .replaceAll('<script type="module" src="/comments.js"></script>','')
     let html=prepareScripts(source,theme,hashes)
     if(!html.includes('<head>'))throw Error('Missing document head')
     const scripts=[...hashes].map(hash=>"'"+hash+"'").join(' ')
@@ -55,7 +56,7 @@ export async function makeWidget({root,state,origin,providers=['eurosky.social',
       if(!html.includes('data-subject="'+url+'"')||!html.includes('data-policy="'+rules.policy+'"'))throw Error('Rebuild with matching policy and origin first')
       if(rules.policy==='open'){
         redirects.push(url)
-        html=html.replace('</body>','<script defer src="/comments.js"></script></body>')
+        html=html.replace('</body>','<script type="module" src="/comments.js"></script></body>')
       }
     }
     pages.push({path,html})
@@ -69,7 +70,7 @@ export async function makeWidget({root,state,origin,providers=['eurosky.social',
   const meta={...metadata,client_id:clientId,client_uri:origin+'/',client_name:'AT Protocol comments',redirect_uris:redirects}
   if(meta.scope!=='atproto repo:'+collection+'?action=create')throw Error('Scope mismatch')
   await build({entryPoints:[join(import.meta.dirname,'../litedown/interactive.js')],bundle:true,minify:true,
-    outfile:join(root,'comments.js'),define:{STATIC_WIDGET:JSON.stringify({hosts,clientId,loopback})}})
+    format:'esm',splitting:true,outdir:root,entryNames:'comments',chunkNames:'comments-[name]-[hash]',define:{STATIC_WIDGET:JSON.stringify({hosts,clientId,loopback})}})
   for(const {path,html} of pages)writeFileSync(path,html)
   writeFileSync(join(root,'oauth-client-metadata.json'),JSON.stringify(meta))
   writeFileSync(join(root,'comment-policy.json'),JSON.stringify(policy))

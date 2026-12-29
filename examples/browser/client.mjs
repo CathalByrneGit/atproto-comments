@@ -1,3 +1,4 @@
+import {byAuthor,pageLimit} from '../../src/discovery.mjs'
 import {identity,collection,clean,validCid,render,threads} from '../../src/render.mjs'
 import {validHandle,didSource,alias,repository,httpsHost} from '../../src/handle.mjs'
 
@@ -7,7 +8,7 @@ const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'
 const digest=async value=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))
 
 // No ambient credentials, redirects or unbounded response bodies on public reads.
-async function get(url,signal){
+export async function get(url,signal){
   const res=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
     signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])})
   const reader=res.body.getReader(),decoder=new TextDecoder()
@@ -79,12 +80,12 @@ export function browserClient({subject,hosts,clientId,loopback}){
     const rules=await policy()
     if(rules.policy!=='open')return {policy:rules.policy,html:'',found:false}
     const signal=AbortSignal.timeout(20000)
-    const candidates=new Set()
+    const candidates=new Set(),cursors=new Set()
     if(identity(receipt))candidates.add(receipt)
     for(const uri of known)if(identity(uri))candidates.add(uri)
     let incomplete=false,cursor
     try{
-      for(let page=0;page<2;page++){
+      for(let page=0;page<pageLimit;page++){
         const query=new URLSearchParams({subject,source:collection+':subject',limit:100})
         if(cursor)query.set('cursor',cursor)
         const data=await get('https://'+index+'/xrpc/blue.microcosm.links.getBacklinks?'+query,signal)
@@ -96,14 +97,21 @@ export function browserClient({subject,hosts,clientId,loopback}){
         }
         cursor=data.cursor
         if(!cursor)break
-        if(typeof cursor!=='string'||cursor.length>2048)throw Error()
+        if(typeof cursor!=='string'||cursor.length>2048||cursors.has(cursor))throw Error()
+        cursors.add(cursor)
       }
       if(cursor)incomplete=true
     }catch{incomplete=true}
     const profiles=new Map(),rows=new Map(),unavailable=new Set()
-    let excluded=false
-    const queue=[...candidates].slice(0,200)
-    if(queue.length<candidates.size)incomplete=true
+    // Exclusions consume no verification slots, including after a timeout.
+    const eligible=[]
+    for(const uri of candidates){
+      if(rules.excluded.size&&(rules.excluded.has(await digest(identity(uri).did))||
+        rules.excluded.has(await digest(uri))))continue
+      eligible.push(uri)
+    }
+    const queue=byAuthor(eligible)
+    if(queue.length<eligible.length)incomplete=true
     async function profile(did){
       const info=await account(did,signal)
       try{
@@ -114,10 +122,6 @@ export function browserClient({subject,hosts,clientId,loopback}){
     async function worker(){
       while(queue.length&&!signal.aborted){
         const uri=queue.shift(),{did,rkey}=identity(uri)
-        if(rules.excluded.has(await digest(did))||rules.excluded.has(await digest(uri))){
-          excluded=true
-          continue
-        }
         try{
           if(!profiles.has(did))profiles.set(did,profile(did))
           const {pds,handle}=await profiles.get(did)
@@ -138,7 +142,7 @@ export function browserClient({subject,hosts,clientId,loopback}){
     }
     // The static HTML has no trusted machine-readable copy of every parent.
     // Preserve it as a whole only when no existing record could be checked.
-    const keep=initial&&!excluded&&rules.excluded.size===0&&known.size>0&&rows.size===0&&
+    const keep=initial&&rules.excluded.size===0&&known.size>0&&rows.size===0&&
       [...known].every(uri=>unavailable.has(uri))
     const ordered=Array.from(candidates,uri=>rows.get(uri)).filter(Boolean)
     const empty=new Set()

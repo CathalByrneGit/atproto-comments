@@ -1,5 +1,5 @@
 import {browserClient} from '../browser/client.mjs'
-import {BrowserOAuthClient} from '@atproto/oauth-client-browser'
+import {makeAttempt,checkAttempt,sendAttempt} from '../browser/submission.mjs'
 import {validHandle,alias,didSource,repository,httpsHost} from '../../src/handle.mjs'
 import meta from '../oauth/oauth-client-metadata.json'
 import schema from '../../src/comment.json'
@@ -21,23 +21,29 @@ if(live){
 const $=id=>section.querySelector('#'+id)
 section.insertAdjacentHTML('beforeend',`
 <div class="composer">
-<div id="target" hidden><span></span> <button id="cancel">Cancel reply</button></div>
 <button id="check">Check for new comments</button>
 <button id="login" class="primary">Sign in with AT Protocol</button>
 <button id="logout" hidden>Sign out</button>
 <p class="note">${live?'Live updates contact Microcosm, the identity directory, Bluesky and supported account servers. Your browser shares your IP with the services it contacts.':'Checking shares this post URL and your IP with Microcosm. Your handle tells us where to sign you in. Only use an authorized test account.'}</p>
 <p role="status" id="updates" class="note"></p>
+<div id="compose-home"><div id="compose-box">
+<div id="target" hidden><span></span> <button id="cancel">Cancel reply</button></div>
 <form id="signin" hidden>
 <label>AT Protocol handle <input id="account" required autocomplete="username" placeholder="you.example.com"></label>
 <button class="primary">Find my provider</button>
 </form>
 <div id="provider" hidden><span></span> <button id="continue" class="primary">Continue to sign in</button></div>
 <p role="status" id="status"></p>
+<div id="recovery" hidden>
+<p id="saved-text" dir="auto"></p>
+<button id="verify">Check submission</button>
+<button id="retry" hidden>Retry same submission</button>
+</div>
 <div id="editor" hidden>
-<label>Public comment<textarea id="draft" rows="4" placeholder="Write a comment…"></textarea></label>
+<label><span id="compose-label">Public comment</span><textarea id="draft" rows="4" placeholder="Write a comment…"></textarea></label>
 <p class="note">Publishing creates a public record linked to your account. Anyone can copy it. You cannot edit or delete it here. Publishing also checks for new comments.</p>
 <button id="publish" class="primary">Publish publicly</button>
-</div></div>`)
+</div></div></div></div>`)
 function showPolicy(policy){
   closed=policy==='closed'
   if(closed){
@@ -48,19 +54,27 @@ function showPolicy(policy){
 showPolicy(section.dataset.policy)
 const say=message=>$('status').textContent=message
 const replyKey='reply:'+path
-let parent, signedIn=false, trialTaken=false, lockPrefix=''
+let parent, signedIn=false, trialTaken=false, lockPrefix='', attempt
 const draft=()=>'draft:'+path+':'+(parent?.uri||'root')
 const lock=()=>lockPrefix+':'+(parent?.uri||'root')
 function select(article){
   parent=article?{uri:article.dataset.uri,cid:article.dataset.cid}:undefined
   if(parent)sessionStorage.setItem(replyKey,JSON.stringify(parent))
   else sessionStorage.removeItem(replyKey)
+  const box=$('compose-box')
+  if(article&&!closed)article.after(box)
+  else $('compose-home').append(box)
+  for(const button of $('comment-list').querySelectorAll('button[aria-controls="compose-box"]')){
+    button.setAttribute('aria-expanded',String(button.parentElement===article))
+  }
+  $('compose-label').textContent=parent?'Public reply':'Public comment'
+  $('draft').placeholder=parent?'Write a reply…':'Write a comment…'
   $('target').hidden=closed||!parent
   $('target').querySelector('span').textContent=article?'Replying to '+article.querySelector('bdi').textContent:''
   $('draft').value=sessionStorage.getItem(draft())||''
   $('publish').textContent=parent?'Publish reply publicly':'Publish publicly'
   const locked=signedIn&&sessionStorage.getItem(lock())
-  $('editor').hidden=closed||!signedIn||!!locked||(!parent&&trialTaken)
+  $('editor').hidden=closed||!signedIn||!!attempt||!!locked||(!parent&&trialTaken)
   if(signedIn&&!closed){
     $('publish').disabled=false
     $('updates').textContent=locked?'Already submitted here. Check your repository before trying again.':
@@ -74,7 +88,9 @@ function attachReplies(){
     const button=document.createElement('button')
     button.className='reply-action'
     button.textContent='Reply'
+    button.setAttribute('aria-controls','compose-box')
     button.onclick=()=>{
+      if(attempt)return say('Check the pending submission before starting another reply.')
       select(article)
       if(!signedIn){$('signin').hidden=false;$('account').focus()}
       else if(!$('editor').hidden)$('draft').focus()
@@ -107,7 +123,12 @@ function attachReplies(){
   if(saved&&!selected)say('That comment changed or is unavailable. Select a current comment to reply.')
 }
 if(!live)attachReplies()
-$('cancel').onclick=()=>select()
+$('cancel').onclick=()=>{
+  const trigger=$('comment-list').querySelector('button[aria-expanded="true"]')
+  $('signin').hidden=$('provider').hidden=true
+  select()
+  trigger?.focus()
+}
 $('draft').oninput=()=>sessionStorage.setItem(draft(),$('draft').value)
 const pending='pending:'+path
 async function refresh(){
@@ -127,12 +148,15 @@ async function refresh(){
     const {html,incomplete,found,policy}=result
     if(live&&policy!=='open'){
       showPolicy('closed')
+      $('compose-home').append($('compose-box'))
       $('comment-list').textContent='The moderation policy changed. Reload this page.'
       return
     }
     if(live&&result.keep)throw Error()
     if(policy&&closed!==(policy==='closed')){location.reload();return}
     // Both paths use the shared renderer to validate and escape remote records.
+    // Keep the one editor and its event handlers alive across list replacement.
+    $('compose-home').append($('compose-box'))
     $('comment-list').innerHTML=html||(incomplete?'<p>No verified comments available.</p>':'<p>No comments yet.</p>')
     attachReplies()
     if(found){
@@ -154,10 +178,10 @@ $('login').onclick=()=>{$('provider').hidden=true;$('signin').hidden=false;$('ac
 const key=live?'widget:account':'account:'+path
 let accountInfo=JSON.parse(sessionStorage.getItem(key)||'null')
 let client
-const load=()=>client??=BrowserOAuthClient.load({
+const load=()=>client??=import('../browser/oauth.mjs').then(({BrowserOAuthClient})=>BrowserOAuthClient.load({
   clientId:live&&!live.loopback?live.clientId:'http://localhost?'+new URLSearchParams({redirect_uri:location.origin+path,scope}),
   handleResolver:{resolve:async handle=>handle===accountInfo.handle?accountInfo.did:null}
-})
+}))
 async function discover(handle){
   if(live)return live.discover(handle)
   const response=await fetch(path,{method:'POST',credentials:'omit',redirect:'error',headers:{
@@ -201,6 +225,7 @@ async function read(url){
 }
 function requireLogin(message){
   signedIn=false
+  $('recovery').hidden=true
   sessionStorage.removeItem(key)
   $('login').hidden=false
   $('editor').hidden=true
@@ -239,20 +264,59 @@ async function restore(){
     if(!Array.isArray(data.records))throw Error()
     trialTaken=!!(data.records.length||data.cursor)
   }
+  const attemptKey='attempt:'+lockPrefix
+  attempt=JSON.parse(sessionStorage.getItem(attemptKey)||'null')
   signedIn=true
   select([...section.querySelectorAll('article[data-uri]')].find(el=>parent&&el.dataset.uri===parent.uri&&el.dataset.cid===parent.cid))
-  $('publish').onclick=async()=>{
-    const text=$('draft').value.trim()
-    if(!text||new TextEncoder().encode(text).length>4096||[...new Intl.Segmenter().segment(text)].length>1000)return say('Enter 1–1,000 characters, up to 4,096 bytes.')
-    if(closed||sessionStorage.getItem(lock())||$('check').disabled)return
-    const submittedDraft=draft(),submittedLock=lock()
-    const reply=parent
-    const controls=section.querySelectorAll('button,textarea')
-    controls.forEach(el=>el.disabled=true)
-    $('publish').disabled=true
 
-    const record={$type:collection,subject,text,createdAt:new Date().toISOString()}
+  function unresolved(status){
+    $('recovery').hidden=false
+    $('editor').hidden=true
+    $('saved-text').textContent=attempt.record.text
+    $('retry').hidden=status!=='absent'||closed
+    say(status==='absent'?'No record found. You can retry the same submission.':
+      status==='conflict'?'A different record exists at this key. Check your account. Nothing was overwritten.':
+      'Submission uncertain. Your draft is saved in this tab. Check again before retrying.')
+  }
+  async function confirmed(){
+    const {uri,record}=attempt
+    const target=record.parent?.uri||'root'
+    sessionStorage.setItem(pending,uri)
+    sessionStorage.setItem(lockPrefix+':'+target,uri)
+    sessionStorage.removeItem('draft:'+path+':'+target)
+    sessionStorage.removeItem(replyKey)
+    sessionStorage.removeItem(attemptKey)
+    attempt=undefined
+    $('recovery').hidden=true
+    if(subject===post.subject)trialTaken=true
+    $('draft').value=''
+    $('editor').hidden=true
+    say(account+'Published.')
+    await refresh()
+  }
+  async function reconcile(){
+    const status=await checkAttempt(attempt,did,subject,pds).catch(()=>'unknown')
+    if(status==='confirmed')await confirmed()
+    else unresolved(status)
+    return status
+  }
+  let busy=false
+  async function submit(action){
+    if(busy||!signedIn||$('check').disabled)return
+    if(action==='new'&&(attempt||closed||sessionStorage.getItem(lock())))return
+    if(action!=='new'&&!attempt)return
+    const text=attempt?.record.text??$('draft').value.trim()
+    if(!text||new TextEncoder().encode(text).length>4096||[...new Intl.Segmenter().segment(text)].length>1000)return say('Enter 1–1,000 characters, up to 4,096 bytes.')
+    const reply=attempt?attempt.record.parent:parent
+    const controls=section.querySelectorAll('button,textarea')
+    busy=true
+    controls.forEach(el=>el.disabled=true)
+    const record=attempt?.record??{$type:collection,subject,text,createdAt:new Date().toISOString()}
+    let dispatched=false
     try{
+      if(action==='verify')return await reconcile()
+      if(closed)return
+      if(action==='retry'&&await reconcile()!=='absent')return
       if(live){
         const result=reply?await live.refresh():await live.policy()
         if(result.policy!=='open'){showPolicy('closed');return}
@@ -287,31 +351,34 @@ async function restore(){
         $('editor').hidden=true
         return say('Permission mismatch. Publishing disabled. Sign out.')
       }
-      sessionStorage.setItem(submittedLock,'1')
-      const response=await session.fetchHandler('/xrpc/com.atproto.repo.createRecord',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({repo:did,collection,record}),redirect:'error',signal:AbortSignal.timeout(12000)})
-      if(response.status===401){
-        sessionStorage.removeItem(submittedLock)
+      const next=attempt??makeAttempt(did,record)
+      sessionStorage.setItem(attemptKey,JSON.stringify(next))
+      attempt=next
+      dispatched=true
+      const result=await sendAttempt(session,attempt,did,subject)
+      if(result==='expired'){
+        if(action==='new'){
+          sessionStorage.removeItem(attemptKey)
+          attempt=undefined
+        }
         return requireLogin('Session expired.')
       }
-      if(!response.ok)throw Error()
-      const {uri,cid}=await response.json()
-      if(!cid||!uri.startsWith('at://'+did+'/'+collection+'/'))throw Error()
-      sessionStorage.setItem(pending,uri)
-      sessionStorage.removeItem(submittedDraft)
-      sessionStorage.removeItem(replyKey)
-      if(subject===post.subject)trialTaken=true
-      $('draft').value=''
-      $('editor').hidden=true
-      say(account+'Published.')
-      if(live)sessionStorage.setItem(submittedLock,uri)
-      await refresh()
+      await confirmed()
     }catch{
-      say(sessionStorage.getItem(submittedLock)?'Submission uncertain. Draft kept. Check your repository before trying again.':'Cannot verify this comment. Draft kept. Check for new comments.')
+      if(dispatched&&attempt)await reconcile()
+      else say('Cannot verify this comment. Draft kept. Check for new comments.')
     }finally{
+      busy=false
       controls.forEach(el=>el.disabled=false)
-      $('publish').disabled=!signedIn||!!sessionStorage.getItem(lock())
+      $('publish').disabled=!signedIn||closed||!!attempt||!!sessionStorage.getItem(lock())
     }
   }
+  if(parent)$('compose-box').scrollIntoView({block:'nearest'})
+  $('publish').onclick=()=>submit('new')
+  $('verify').onclick=()=>submit('verify')
+  $('retry').onclick=()=>submit('retry')
+  if(attempt)await submit('verify')
+
 }
 async function start(){
   if(accountInfo&&sessionStorage.getItem('begin:'+path))return begin()

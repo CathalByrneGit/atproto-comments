@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs'
 import {makeWidget} from '../examples/browser/build.mjs'
 import {createHash} from 'node:crypto'
-import {render,collection} from '../src/render.mjs'
+import {identity,render,collection} from '../src/render.mjs'
 import meta from '../examples/oauth/oauth-client-metadata.json' with {type:'json'}
 import {build} from '../src/reader.mjs'
 import {inject} from '../examples/litedown/integrate.mjs'
@@ -47,11 +47,12 @@ if(live){
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined})
 try{
-  for(const scenario of [...(live?['offline','hide','block','delete','unsafe']:['closed']),'closing','denied','missing','broader','expired','rejected','normal']){
+  for(const scenario of [...(live?['offline','hide','block','delete','unsafe','conversation','lost','missingWrite','conflict','unknown']:['closed']),'closing','denied','missing','broader','expired','rejected','normal']){
     const page=await browser.newPage({viewport:{width:375,height:812}})
     page.setDefaultTimeout(4500)
     let par,writes=0,changed=scenario==='normal',checks=0,refreshes=0,exchanges=0
-    let mode=scenario
+    let mode=scenario,submitted,oauthLoads=0,firstPost
+    const uncertain=['lost','missingWrite','conflict','unknown'].includes(scenario)
     if(mode==='expired')await page.clock.install()
     page.on('pageerror',err=>console.log(err.message))
     await page.route('**/*',route=>{
@@ -65,11 +66,13 @@ try{
             const excluded=['hide','block'].includes(mode)?[createHash('sha256').update(id).digest('hex')]:[]
             return respond({version:1,policy:mode==='closing'&&exchanges?'closed':'open',collection,excluded})
           }
-          if(p==='/comments.js'||p==='/oauth-client-metadata.json')return route.fulfill({path:dir+p})
+          if(p.startsWith('/comments-oauth-'))oauthLoads++
+          if(p.startsWith('/comments-')||p==='/comments.js'||p==='/oauth-client-metadata.json')return route.fulfill({path:dir+p})
           return route.fulfill({path:dir+path+'index.html'})
         }
         if(p.endsWith('getBacklinks')){
           if(mode==='offline')return route.abort()
+          if(mode==='conversation')return respond({records:[]})
           return respond({records:[{did,rkey,collection},{did,rkey,collection}]})
         }
         if(p.endsWith('resolveHandle'))return respond({did})
@@ -77,10 +80,17 @@ try{
           if(mode==='offline')return route.abort()
           if(mode==='delete')return route.fulfill({status:404,json:{error:'RecordNotFound'},headers:{'access-control-allow-origin':'*'}})
           if(mode==='unsafe')return respond({...root,value:{...value,text:'<img src=x onerror=alert(1)>'}})
-          if(u.searchParams.get('rkey')===reply.uri.split('/').pop()){
-            assert.equal(writes,1)
+          if(mode==='conversation'){
+            const item=[firstPost,submitted].find(item=>item&&item.rkey===u.searchParams.get('rkey'))
+            if(item)return respond({uri:item.uri,cid,value:item.record})
+            return route.fulfill({status:404,json:{error:'RecordNotFound'},headers:{'access-control-allow-origin':'*'}})
+          }
+          if(submitted&&u.searchParams.get('rkey')===submitted.rkey){
             checks++
-            return respond(reply)
+            if(mode==='unknown')return route.abort()
+            if(mode==='missingWrite'&&writes===1)return route.fulfill({status:404,json:{error:'RecordNotFound'},headers:{'access-control-allow-origin':'*'}})
+            const value=mode==='conflict'?{...submitted.record,text:'Unrelated'}:submitted.record
+            return respond({...reply,uri:submitted.uri,value})
           }
           return respond({...root,cid:changed&&exchanges?'bafyreia'+'b'.repeat(50)+'a':cid})
         }
@@ -97,7 +107,7 @@ try{
           if(req.headers()['x-sign-in-handle'])return respond({did,handle,issuer:new URL(issuer).hostname,pds:new URL(pds).hostname})
           if(req.headers()['x-check-parent'])return respond({uri,cid:changed?'changed':cid})
           checks++
-          assert.equal(req.headers()['x-record-uri'],reply.uri)
+          assert.equal(req.headers()['x-record-uri'],submitted.uri)
           return respond({html:html([root,reply]),found:true,incomplete:false})
         }
         return route.fulfill({body:mode==='closed'?pageHtml.replace('data-policy="open"','data-policy="closed"'):pageHtml,contentType:'text/html'})
@@ -125,23 +135,41 @@ try{
         const scope=mode==='missing'?'atproto':mode==='broader'?meta.scope+' repo:app.bsky.feed.post?action=create':meta.scope
         return respond({sub:did,scope,token_type:'DPoP',access_token:'dummy',refresh_token:'dummy-refresh',expires_in:300})
       }
-      if(p.endsWith('listRecords'))return respond({records:[root]})
+      if(p.endsWith('listRecords'))return respond({records:mode==='conversation'?[]:[root]})
       if(p.endsWith('getRecord'))return respond({...root,cid:changed?'changed':cid})
       if(p.endsWith('createRecord')){
         assert.equal(u.origin,pds)
         writes++
         if(mode==='rejected')return route.fulfill({status:401,json:{error:'ExpiredToken'},headers:{'access-control-allow-origin':'*'}})
-        const {record}=req.postDataJSON()
+        const {rkey,record}=req.postDataJSON()
+        const created='at://'+did+'/'+collection+'/'+rkey
+        assert.equal(identity(created)?.rkey,rkey)
+        if(mode==='conversation'){
+          const item={uri:created,rkey,record}
+          if(firstPost){
+            assert.notEqual(created,firstPost.uri)
+            assert.deepEqual(record.parent,{uri:firstPost.uri,cid})
+            submitted=item
+          }else{
+            assert.equal(record.parent,undefined)
+            firstPost=item
+          }
+          return respond({uri:created,cid})
+        }
+        if(submitted)assert.deepEqual({rkey,record,uri:created},submitted)
+        submitted={rkey,record,uri:created}
         assert.deepEqual(record.parent,{uri,cid})
         assert.equal(record.text,'Answer')
         assert.equal(record.subject,subject)
-        return respond({uri:reply.uri,cid})
+        if(uncertain&&writes===1)return route.abort()
+        return respond({uri:created,cid})
       }
       return route.abort()
     })
     await page.goto(origin+path+'index.html')
     if(live){
       await page.waitForFunction(()=>document.querySelector('#check')?.disabled===false)
+      assert.equal(oauthLoads,0)
       if(['offline','hide','block','delete','unsafe'].includes(mode)){
         assert.equal(await page.locator('#comment-list article').count(),['offline','unsafe'].includes(mode)?1:0)
         if(mode==='offline')assert.match(await page.locator('#updates').innerText(),/previous discussion/)
@@ -157,7 +185,8 @@ try{
     assert(!(await page.locator('body').innerText()).includes(did))
     await page.evaluate(key=>sessionStorage.setItem(key,'Answer'),'draft:'+path+':'+uri)
     async function login(){
-      await page.getByRole('button',{name:'Reply',exact:true}).click()
+      if(mode==='conversation')await page.click('#login')
+      else await page.getByRole('button',{name:'Reply',exact:true}).click()
       await page.fill('#account',handle)
       await page.click('#signin button')
       await page.click('#continue')
@@ -183,6 +212,63 @@ try{
       continue
     }
     try{await page.fill('#draft','Answer')}catch(e){console.log(await page.locator('#status').textContent());throw e}
+    if(live)assert(oauthLoads>0)
+    if(mode==='conversation'){
+      await page.fill('#draft','First comment')
+      await page.click('#publish')
+      await page.getByText('First comment',{exact:true}).waitFor()
+      await page.getByRole('button',{name:'Reply',exact:true}).click()
+      await page.locator('#comment-list article + #compose-box textarea:visible').waitFor()
+      await page.fill('#draft','Threaded response')
+      await page.click('#check')
+      await page.locator('#check:enabled').waitFor()
+      assert.equal(await page.inputValue('#comment-list article + #compose-box textarea'),'Threaded response')
+      await page.click('#cancel')
+      assert.equal(await page.locator('#compose-home #compose-box').count(),1)
+      await page.getByRole('button',{name:'Reply',exact:true}).click()
+      assert.equal(await page.inputValue('#draft'),'Threaded response')
+      await page.click('#publish')
+      await page.locator('.reply p').waitFor()
+      await page.reload()
+      await page.locator('.reply p').waitFor()
+      assert.equal(await page.locator('#comment-list article').count(),2)
+      await page.locator('#logout:visible').waitFor()
+      await page.locator('article.reply button').first().click()
+      await page.locator('article.reply + #compose-box textarea:visible').waitFor()
+      await page.fill('#draft','Nested draft')
+      await page.locator('article:not(.reply) button').first().click()
+      assert.equal(await page.locator('article + #compose-box + article.reply').count(),1)
+      assert.equal(await page.inputValue('#draft'),'')
+      await page.locator('article.reply button').first().click()
+      assert.equal(await page.inputValue('#draft'),'Nested draft')
+      assert.equal(await page.locator('#compose-box').count(),1)
+      assert.equal(writes,2)
+      await page.close()
+      continue
+    }
+    if(uncertain){
+      await page.click('#publish')
+      if(mode==='missingWrite'){
+        await page.locator('#retry:visible').waitFor()
+        await page.reload()
+        await page.locator('#retry:visible').waitFor()
+        assert.equal(writes,1)
+        await page.click('#retry')
+      }
+      if(mode==='conflict'||mode==='unknown'){
+        await page.locator('#verify:visible').waitFor()
+        assert.equal(await page.isVisible('#retry'),false)
+        await page.click('#verify')
+        assert.equal(await page.isVisible('#publish'),false)
+        assert.equal(writes,1)
+      }else{
+        await page.locator('.reply p').waitFor()
+        assert.equal(writes,mode==='lost'?1:2)
+        assert.equal(await page.locator('.reply').count(),1)
+      }
+      await page.close()
+      continue
+    }
     if(mode==='closing'){
       await page.click('#publish')
       await page.getByText('This discussion is closed.').waitFor()
@@ -220,5 +306,5 @@ try{
   }
   console.log('PASS consent denial, insufficient and excessive grants, refresh failure, 401 and draft recovery')
   console.log('PASS handle verification, threads, simulated OAuth, changed parent, reply creation and refresh')
-  if(live)console.log('PASS HTTPS static widget, outage fallback, deletion, filters, escaping and unindexed reply')
+  if(live)console.log('PASS HTTPS widget, deferred OAuth, lost responses, retry after reload, conflicts, outages, deletion and filters')
 }finally{await browser.close();rmSync(dir,{recursive:true,force:true})}

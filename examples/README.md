@@ -6,7 +6,7 @@ Run commands from the repository root. Start with `npm ci`. The [offline example
 
 With Node 24, Python 3 and the locked dependencies installed, run `npm run reader` from the repository root. Open `.reader/public/index.html` directly in a browser. No sign-in or new write is needed. The static page makes no network requests. Rebuild to refresh it.
 
-The builder sends the test URL in `examples/oauth/subject.json` to Constellation, resolves account identities through plc.directory or a did:web document and reads each record from the author’s own public HTTPS server. The builder checks up to two pages of 100 candidates and revisits known URIs even if discovery fails. Check the printed incomplete flag before relying on a build.
+The builder sends the test URL in `examples/oauth/subject.json` to Constellation, resolves account identities through plc.directory or a did:web document and reads each record from the author’s own public HTTPS server. The builder checks up to four pages of 100 links, selects up to 200 new candidates across authors and revisits known URIs even if discovery fails. Check the printed incomplete flag before relying on a build.
 
 - Keep `.reader/state.json` between builds. It contains the private URI ledger and last verified records. Losing it also loses recovery during an index outage.
 - Add one exact DID per line to `.reader/blocklist.txt` or one exact AT URI per line to `.reader/hidden.txt`, then rebuild. Both files are created on first use. These rules affect local output only.
