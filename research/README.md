@@ -8,7 +8,7 @@
 | 2 · [Discovery](interop/README.md) | Anonymous reads found Standard.site subjects and parent backlinks on Leaflet and Pckt. | Sampling cannot establish coverage or index latency. |
 | 3 · [Shared reader](../src/interop/README.md) | The reader returned one live Leaflet comment and nine Pckt rows, including seven replies. It isolates failed sources. | Verify a live Bluesky reply. Check moderation on more real threads. |
 | 4 · [Publication pilot](../examples/standard/README.md) | A local preview used a released article with synthetic identities and a threaded fixture. | A public pilot requires approval, real bindings and confirmation that another app indexes the records. |
-| 5 · [Portability](../tests/package.mjs) | Installed a local npm tarball in a temporary project and tested public entry points with fixtures. | The Python HTTPS helper remains in use. Any Node replacement must preserve address checks, TLS verification, redirect rejection, timeouts and byte limits. |
+| 5 · [Portability](../tests/package.mjs) | Installed a local npm tarball in a temporary project and tested public entry points with fixtures. | Public reads use a [Node helper](../src/public-read.mjs) in place of Python. A local TLS test covers address, path, redirect, encoding and size checks. Live DNS-rebinding and slow-server behavior are untested. |
 
 The live-only installer leaves the native URL thread empty until the browser fetches it. Older tests describing prebuilt HTML cover the separate export path. External discussions need explicit publisher bindings and refresh during builds. The blog has no such bindings. Earlier notes below describe experiments at the time they ran.
 

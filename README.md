@@ -29,7 +29,7 @@ Deploy the generated site at the same origin. Keep the private state outside the
 | [Native widget](examples/browser/README.md) | Live Eurosky sign-in, publish, inline replies, anonymous discovery and sign-out | Create-only trial collection. Browser support depends on configured providers and CORS. |
 | [External discussions](src/interop/README.md) | Public Leaflet comments and Pckt replies. One Bluesky announcement matched its own link. | Build-time reads only. Live Bluesky reply rendering remains unconfirmed. |
 | [Standard.site pilot](examples/standard/README.md) | Local publication, document, verification files and a simulated Leaflet thread | No public publication, document or cross-app write from the pilot. |
-| [Package installation](#optional-outside-discussions) | A tarball installed in a separate Node project with simulated comments | Private package. Public network reads still invoke Python 3. |
+| [Package installation](#optional-outside-discussions) | A tarball installed in a separate Node project with simulated comments | Private package. Public network reads use a Node helper. |
 
 See the [evidence and remaining work](research/README.md) for what each trial established.
 
@@ -56,7 +56,7 @@ Run `npm run litedown` with R and litedown installed to build a two-page site wi
 
 ### Export a thread at build time
 
-For public reads, install Python 3 as `python3` alongside Node.js. The Python helper uses only the standard library. Run the reader at build time for each **published** article.
+Public reads need only Node.js. A bundled helper process makes each anonymous HTTPS request. It allows a fixed set of hosts and paths, refuses non-public addresses, connects to the checked address, rejects redirects and compressed bodies, and bounds time and bytes. Run the reader at build time for each **published** article.
 
 **From any build tool**, put this marker in your HTML template where the discussion should appear.
 
@@ -107,7 +107,7 @@ const { html, snapshot, status } = buildDiscussion({
 })
 ```
 
-The snapshot covers native comments. Check `status` for external sources with partial or unavailable results. Only the rendered HTML belongs in the published site. These external reads occur when the site builds. Public reads currently require Python 3. Run `npm run test:package` in the checkout to test a tarball in a temporary consumer project with simulated data. npm may download dependencies.
+The snapshot covers native comments. Check `status` for external sources with partial or unavailable results. Only the rendered HTML belongs in the published site. These external reads occur when the site builds. Run `npm run test:package` in the checkout to test a tarball in a temporary consumer project with simulated data. npm may download dependencies.
 
 The example URL and collection are placeholders. An empty discussion is expected until someone publishes a compatible record. To try the existing public trial record, run `npm run reader` and open `.reader/public/index.html`. This contacts external services and creates no public records.
 

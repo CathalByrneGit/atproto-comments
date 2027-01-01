@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {didSource,repository} from '../handle.mjs'
 
-const helper=fileURLToPath(new URL('../public-read.py',import.meta.url))
+const helper=fileURLToPath(new URL('../public-read.mjs',import.meta.url))
 export function createClient(limit=100,deadline=Infinity){
   const cache=new Map()
   let remaining=limit
@@ -11,7 +11,7 @@ export function createClient(limit=100,deadline=Infinity){
     const args=[helper,'--research',host,path,new URLSearchParams(params).toString()]
     let result
     try{
-      result=JSON.parse(execFileSync('python3',args,{timeout:6500,maxBuffer:300000,stdio:['ignore','pipe','ignore']}))
+      result=JSON.parse(execFileSync(process.execPath,args,{timeout:6500,maxBuffer:300000,stdio:['ignore','pipe','ignore']}))
     }catch{throw Error('Public read unavailable')}
     if(optional&&[400,404].includes(result[0])&&result[1]?.error==='RecordNotFound')return null
     if(result[0]!==200)throw Error('Public record unavailable')

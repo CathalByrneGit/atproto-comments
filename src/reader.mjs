@@ -6,7 +6,7 @@ import {clean,collection,identity,makeRenderer,validCid} from './render.mjs'
 import {canonicalSubject} from './subject.mjs'
 const lifetime=7*86400000
 const txt=fileURLToPath(new URL('./resolve-txt.mjs',import.meta.url))
-const helper=fileURLToPath(new URL('./public-read.py',import.meta.url))
+const helper=fileURLToPath(new URL('./public-read.mjs',import.meta.url))
 
 export function publicRead(host,path,params,timeout){
   if(path==='/resolve-handle'){
@@ -18,7 +18,7 @@ export function publicRead(host,path,params,timeout){
     return publicRead(host,'/.well-known/atproto-did',{},remaining)
   }
   const args=[helper,host,path,new URLSearchParams(params).toString()]
-  return JSON.parse(execFileSync('python3',args,{timeout,maxBuffer:300000,stdio:['ignore','pipe','ignore']}))
+  return JSON.parse(execFileSync(process.execPath,args,{timeout,maxBuffer:300000,stdio:['ignore','pipe','ignore']}))
 }
 
 function requests(read,ms){

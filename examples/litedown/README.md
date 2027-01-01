@@ -20,7 +20,7 @@ Open the printed file and follow **Listening at low tide**. The build uses synth
 
 ## Connect an existing blog
 
-Keep a checkout of this repository beside your blog and run `npm ci` in it. Live discovery also requires Python 3. Run your usual R build first. Stage **only released public files** in a clean `_site/` directory, then run this from your blog directory.
+Keep a checkout of this repository beside your blog and run `npm ci` in it. Run your usual R build first. Stage **only released public files** in a clean `_site/` directory, then run this from your blog directory.
 
 ```r
 source("../atproto-comments/examples/litedown/comments.R")

@@ -10,7 +10,7 @@ Run commands from the repository root. Start with `npm ci`. The [offline example
 
 ## Read the existing public comment
 
-With Node 24, Python 3 and the locked dependencies installed, run `npm run reader` from the repository root. Open `.reader/public/index.html` directly in a browser. No sign-in or new write is needed. The static page makes no network requests. Rebuild to refresh it.
+With Node 24 and the locked dependencies installed, run `npm run reader` from the repository root. Open `.reader/public/index.html` directly in a browser. No sign-in or new write is needed. The static page makes no network requests. Rebuild to refresh it.
 
 The builder sends the test URL in `examples/oauth/subject.json` to Constellation, resolves account identities through plc.directory or a did:web document and reads each record from the author’s own public HTTPS server. The builder checks up to four pages of 100 links, selects up to 200 new candidates across authors and revisits known URIs even if discovery fails. Check the printed incomplete flag before relying on a build.
 
